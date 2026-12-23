@@ -3,7 +3,7 @@
   const colour = '#191718';
   const key = 'iris:ink:arrival';
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  if (location.pathname.endsWith('/event-01.html')) {
+  if (location.pathname === '/event-01') {
     let stamp = 0;
     try {
       stamp = Number(sessionStorage.getItem(key));
@@ -42,7 +42,7 @@
   addEventListener('pageshow', e => { if (e.persisted) clean(); });
 
   document.addEventListener('click', e => {
-    const link = e.target.closest('a[href="event-01.html"]');
+    const link = e.target.closest('a[href="/event-01"]');
     if (!link || e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey ||
         e.altKey || e.shiftKey || link.target || reduced.matches) return;
     if (leaving) { e.preventDefault(); return; }

@@ -1,7 +1,0 @@
-IRIS v11 Next.js staff add-on
-
-Stop the development server with Ctrl+C. Extract this ZIP into the folder that contains your v11 Next.js package.json. Merge the app and public folders. The new files are in app/staff, app/api/staff and public/oc. No dependency changes or SQL migration are needed. Run npm run dev and open http://127.0.0.1:3000/staff using the port shown in the terminal.
-
-Use your confirmed IRIS Secretariat or authorised OC account and authenticator. On first enrolment keep the QR private. An account must be in the staff directory to access the dashboard. The Secretariat owner can add confirmed Supabase Auth users under Team directory. Department heads can manage regular staff within their department. Work logs and attendance use seven IST dates. Exports are scoped to the member's permissions. Staff attendance refers to OC attendance.
-
-The screenshot shows example records. Your account loads the actual IRIS data through the existing iris-staff function. No demo users or data are added. The staff login uses a separate HttpOnly cookie. Reload requires a fresh sign-in. Production requires the v11 APP_ORIGIN and Upstash settings. Check actual sign-in, role restrictions and exports with an authorised test account before launch.
