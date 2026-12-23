@@ -1,0 +1,66 @@
+IRIS MUN v11 — Division and portal permissions upgrade
+=====================================================
+STOP the running Next.js server (Ctrl+C). Extract this ZIP into the ROOT of your
+existing Iris-2 Next.js project (the directory containing package.json).
+Allow file replacement and folder merging. Re-run npm run dev.
+No new npm packages required. Keep your original .env.local, site, and assets.
+Use http://127.0.0.1:3000/staff. The database and Edge Function have already
+been upgraded for the connected project; DO NOT run the migration again.
+IMPORTANT: install this patch before signing into admin again. The old admin
+login made a pre-MFA admin data request; the database now correctly denies it.
+
+Hierarchy / permissions
+-----------------------
+Owner: existing Secretariat admin only, retains current admin and OC access.
+New Secretariat (Founder, President, Secretary General, Director General):
+own OC records by default. A separate explicit owner/admin approval is needed
+for access to /admin. The form cannot create another owner.
+Advisory Board (Chief Advisor / Advisor): own OC records only.
+USG: own assigned department tasks, records and eligible staff resets.
+Executive Board (Chair / Co-Chair): /chair-scoring only (identity + committee;
+scoring/attendance pending implementation).
+Campus Ambassador: /ambassador only (identity + unique sequential referral
+code; registration-linked attribution, rewards and leaderboard not implemented).
+A login shell may be publicly visible; private data and actions are gated by
+server and database. Every internal workspace requires MFA. Disabled accounts
+are blocked by the DB; already-displayed information cannot be recalled.
+The existing owner's actual organisational designation is unconfirmed, and
+has NOT been changed to a Founder/President title.
+
+Creating accounts
+-----------------
+Staff > Team directory > Add member. Select division, designation,
+department/committee, and account setup method. Use "Grant an existing
+confirmed account" for an email which has already been verified in Auth.
+Accounts cannot be re-granted using the same email in another division.
+For email invitations, configure Supabase custom SMTP first:
+https://supabase.com/dashboard/project/welbavmpojawhgdcnqmr/auth/smtp
+In Authentication > Email Templates > Invite user replace the template with:
+<h2>IRIS MUN invitation</h2>
+<p>Your one-time activation code is <strong>{{ .Token }}</strong>.</p>
+<p>Open the IRIS activation page provided by your Secretariat and enter your email and code.</p>
+Do not include ConfirmationURL, TokenHash URLs or share passwords in email.
+Then the Secretariat may choose "Send email invitation" in Add member.
+The recipient opens /activate, enters email and the invitation code, sets
+their password, and signs into the assigned panel with MFA. Localhost links
+only work on the device running Next.js; remote members need a deployed HTTPS
+site and its real activation URL. Supabase built-in SMTP is restricted.
+If an email was sent but enrollment failed (network outage), confirm the
+account in Auth and use the existing confirmed-account method. Do not create
+a duplicate account or retry blindly. No real email was sent during testing.
+
+Security / testing
+------------------
+Database permission tests with rollback-only synthetic actors passed all 20
+division/portal combinations, blocked lower roles from admin and member
+creation, blocked EB/CA from OC directory, and tested disable + grants.
+Existing owner allowed after MFA and blocked before MFA; temporary test
+session rolled back. Edge Function rejects unauthenticated requests (401).
+Next.js typecheck/build and previous dashboard tests passed.
+No live password/MFA sign-in or email delivery was performed during testing.
+The public waitlist RPC still allows direct submission outside the Next.js
+rate limiter; harden before public launch. Enable leaked password protection
+when supported on your Supabase plan. Production requires HTTPS, APP_ORIGIN,
+and Upstash credentials. The activation flow depends on SMTP and the exact
+invite template above. The default Supabase email link is not supported by
+this OTP activation screen. Keep passwords, service keys and OTPs private.

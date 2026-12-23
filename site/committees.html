@@ -1,0 +1,427 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Committees &amp; Councils • IRIS MUN</title>
+<style>
+*{box-sizing:border-box}
+:root{--paper:#f7ead3;--ink:#241f1b;--line:#49322655;--pink:#d58a94;--wine:#803746}
+body{background:var(--paper);color:var(--ink);margin:0 auto;max-width:1680px;padding:0 3vw;font:16px/1.5 Arial,sans-serif}
+a,button{color:inherit;text-decoration:none;cursor:pointer}
+button{font:inherit;background:none;border:none}
+a:hover,button:hover{color:var(--wine)}
+:focus-visible{outline:2px solid var(--wine);outline-offset:2px}
+header,footer,nav,.brand,.rail,.turn{display:flex;align-items:center;justify-content:space-between;gap:16px}
+header,footer{padding:18px 0;border-bottom:1px solid var(--line)}
+.brand{font:bold 22px Georgia;gap:8px}
+img{width:50px;height:50px;object-fit:cover;object-position:center 42%;clip-path:circle(41% at 50% 47%)}
+nav,small,.rail,.turn,dt,footer,.event{font:12px/1.5 monospace;text-transform:uppercase;letter-spacing:.045em}
+nav a:last-child,.event{background:var(--pink);padding:12px 16px}
+.rail{padding:15px 0}
+.rail:after{content:'';flex:1;height:8px;background:repeating-linear-gradient(90deg,var(--line) 0 1px,transparent 1px 10px)}
+h1,h2{font-family:Georgia,serif;font-weight:normal;line-height:1.04;letter-spacing:-.045em}
+h1{font-size:clamp(36px,5.1vw,82px);margin:.1em 0 .4em}
+.floor{border:1px solid var(--line);background:linear-gradient(#6443280c 1px,transparent 1px),linear-gradient(90deg,#6443280c 1px,transparent 1px);background-size:22px 22px;display:grid;grid-template-columns:1.35fr 1fr;align-items:center}
+svg{width:100%;display:block;max-height:65vh}
+.sector{cursor:pointer;outline:none}
+.zone{fill:transparent;stroke:var(--line);stroke-width:.7}
+.sector:hover .zone,.sector:focus-visible .zone{fill:#eac4b8;stroke:var(--wine);stroke-width:2}
+.sector.active .zone{fill:var(--pink);stroke:var(--wine)}
+.sector text{font:bold 13px monospace;fill:var(--ink)}
+.sector.active text{fill:var(--wine)}
+article{background:#fdf1dc;border:1px solid #765f4c;padding:clamp(20px,2.5vw,46px);margin:2vw;box-shadow:5px 6px #6e49272a;outline:1px solid var(--pink);outline-offset:-8px}
+.turn button{font:22px Arial;padding:5px 10px;border:1px solid var(--line)}
+h2{font-size:clamp(30px,3.1vw,56px);margin:20px 0}
+dl{margin:24px 0}
+dl div{display:flex;justify-content:space-between;border-top:1px solid var(--line);padding:9px 0}
+dd{font-size:14px;margin:0}
+.event{display:inline-block}
+#list{display:grid;grid-template-columns:repeat(4,1fr);border:solid var(--line);border-width:0 0 1px 1px}
+#list button{text-align:left;padding:15px;border:solid var(--line);border-width:1px 1px 0 0;display:flex;gap:14px;align-items:center}
+#list button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+#list small{color:var(--pink);font-weight:bold}
+#list button[aria-pressed=false] small{color:var(--wine)}
+footer{margin-top:26px;border-top:1px solid var(--line);border-bottom:0}
+@media(max-width:850px){
+ .floor{grid-template-columns:1fr}
+ svg{max-height:48vh}
+ #list{grid-template-columns:repeat(2,1fr)}
+ nav a:first-child{display:none}
+ header,footer{flex-wrap:wrap}
+ .brand{font-size:17px}
+ nav a:last-child{padding:9px;font-size:11px}
+ img{width:38px;height:38px}
+ article{margin:12px}
+ .sector text{font-size:17px}
+ #list button{padding:11px;gap:7px;font-size:14px}
+}
+ 
+.floor{grid-template-columns:minmax(0,1.85fr) minmax(0,1fr);background:var(--paper)}
+svg{max-height:none}
+.sector .zone{stroke:none;fill:transparent}
+.sector.active .zone{fill:transparent;stroke:none}
+.sector:hover .zone,.sector:focus-visible .zone{fill:#d58a943b}
+.sector text{font:9px monospace;fill:#766551}
+.sector.active text{fill:#766551}
+.sector .pin{opacity:0}
+.sector.active .pin{opacity:1}
+article{margin:1.5vw 1.5vw 1.5vw 0;padding:clamp(21px,2.1vw,44px);font-size:clamp(14px,1vw,18px);box-shadow:0 8px 20px #54312220}
+h1{font-size:clamp(32px,4vw,64px)}
+h2{font-size:clamp(24px,2.2vw,42px);letter-spacing:-.02em;text-transform:uppercase}
+dl{margin:14px 0}
+.board{display:grid;grid-template-columns:1fr 1fr;border-block:1px solid var(--line);margin-bottom:15px;padding:12px 0}
+.board small{grid-column:1/-1;color:var(--wine);margin-bottom:10px}
+.board div+div{border-left:1px solid var(--line);padding-left:14px}
+.board b{display:block;font:19px Georgia}
+.event,.accent,nav button{background:var(--pink);padding:12px 16px;text-transform:uppercase;font:bold 13px monospace}
+.event{width:100%}
+.guide{display:grid;grid-template-columns:1fr 1fr;gap:3vw;padding:24px 0;border-top:1px solid var(--line)}
+.guide h2{font-size:24px}
+.guide p{max-width:60ch}
+.guide small{color:var(--wine)}
+footer{background:var(--ink);color:var(--paper);padding:36px 3vw;display:grid;grid-template-columns:2fr 1fr 1fr;align-items:start;text-transform:none;font:14px/1.6 Arial}
+footer button,footer a{padding:0;text-align:left;display:block;margin-top:7px}
+footer small,footer button:hover,footer a:hover{color:#f0adb6}
+footer h2{margin:0 0 10px}
+.base{display:flex;justify-content:space-between;align-items:center;grid-column:1/-1;border-top:1px solid #ffffff44;padding-top:10px}
+dialog{width:min(94%,590px);padding:28px;background:var(--paper);color:inherit;border:1px solid;box-shadow:6px 6px var(--pink)}
+dialog::backdrop{background:#231f1ba6}
+dialog button:first-child{float:right;font-size:24px}
+input{display:block;width:100%;margin:5px 0 14px;padding:10px;background:#fff5e4;border:1px solid var(--line);font:inherit}
+.room{padding:clamp(12px,4vw,30px);border:1px solid var(--line);background:linear-gradient(#805a3110 1px,transparent 1px),linear-gradient(90deg,#805a3110 1px,transparent 1px);background-size:18px 18px}
+.dais{width:70%;margin:0 auto 7%;padding:8px 2px;border:1px solid var(--wine);background:#efd1c6;text-transform:uppercase;text-align:center;font:12px monospace}
+#chairs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:clamp(5px,1.8vw,15px)}
+#chairs svg{display:block;width:100%;stroke:var(--ink);stroke-width:1.25;fill:var(--paper)}
+#chairs svg.filled{fill:var(--wine);stroke:var(--wine)}
+#chairs svg.filled path{stroke:var(--paper)}
+#chairs.unknown svg{opacity:.32;stroke-dasharray:3 3}
+.caption{text-align:center;margin:16px 0 6px;font:22px Georgia}
+#legend{text-align:center;color:var(--wine);margin:6px 0 16px}
+#seats .turn{padding-top:10px;border-top:1px solid var(--line)}
+#seats .room{max-width: min(100%,55vh);margin:auto}
+.sector.active .zone{fill:#d58a9426}
+@media(max-width:980px){.floor,.guide{grid-template-columns:1fr}article{margin:12px}svg{max-height:62vh}footer{grid-template-columns:1fr 1fr}footer>div:first-child{grid-column:1/-1}}
+@media(max-width:590px){nav a{display:none}header{gap:4px}nav{gap:0}dialog{padding:18px}}
+</style>
+  <script src="config.js"></script>
+</head>
+<body id="top">
+<header>
+ <a class="brand" href="index.html"><img src="assets/logo.webp" alt="">IRIS MUN</a>
+ <nav><a href="#directory">Directory</a><a href="index.html#sponsorship">Sponsorship</a><button class="notify">Notify Me ↗</button></nav>
+</header>
+<main>
+ <div class="rail">IRIS / Committee directory</div>
+ <h1>Committees &amp; Councils</h1>
+ <div class="floor">
+  <svg viewBox="0 0 820 595" aria-label="Parliamentary floor plan. Select a seating area to change the briefing." role="group">
+   <g transform="translate(410 384)" text-anchor="middle">
+    <g stroke="#806744" stroke-width=".65" opacity=".6" fill="none">
+      <path d="M-410 0H410 M0 -384V211 M-384 -384L211 211 M384 -384L-211 211"/>
+      <circle r="345" stroke-dasharray="4 4"/><circle r="102"/><circle r="93" stroke-dasharray="4 3"/>
+      <circle r="535" stroke-dasharray="4 3"/>
+    </g>
+    <g font-family="monospace" font-size="12" fill="#776344">
+      <text y="-356">90°</text><text x="-254" y="-256">135°</text><text x="254" y="-256">45°</text>
+      <text x="-365" y="4">180°</text><text x="365" y="4">0°</text>
+    </g>
+    <g id="walls" fill="none" stroke="#382b21"></g>
+    <g id="sectors"></g>
+    <g id="pointer" pointer-events="none" aria-hidden="true">
+     <path id="leader" stroke="#a64659" stroke-width="1.6" fill="none"/>
+     <g id="spot"><circle r="16" fill="#d58a9477"/><circle r="9" fill="#ac4356" stroke="#fff4e1" stroke-width="2"/></g>
+    </g>
+    <g fill="#f7ead3" stroke="#382b21">
+     <path d="M-56 117H56V163H-56Z M-49 115H49V156H-49Z"/>
+     <path d="M-42 93L-90 110L-83 131L-42 119Z M42 93L90 110L83 131L42 119Z"/>
+     <path d="M-42 109L-85 124M42 109L85 124"/>
+     <path d="M-42 93H42V149H-42Z M-42 113H42"/>
+    </g>
+    <circle r="54" fill="#f7ead3"/>
+    <text y="-23" font-family="monospace" font-size="12">IRIS MUN //</text>
+    <text id="centre" y="6" font-family="Georgia" font-size="22"></text>
+    <text y="28" font-size="11" font-family="monospace">ASSEMBLY FLOOR</text>
+   </g>
+  </svg>
+  <article>
+   <div class="turn"><button id="prev" aria-label="Previous committee">←</button><span id="number"></span><button id="next" aria-label="Next committee">→</button></div>
+   <div aria-live="polite" aria-atomic="true">
+    <h2 id="title"></h2>
+    <p id="brief"></p>
+   </div>
+   <dl>
+    <div><dt>Agenda</dt><dd>TBD</dd></div>
+    <div><dt>Committee capacity</dt><dd>30 seats</dd></div>
+    <div><dt>Online MUN selection</dt><dd>TBD</dd></div>
+   </dl>
+   <div class="board"><small>Executive Board</small><div><b>Chair</b>TBD</div><div><b>Co-Chair</b>TBD</div></div>
+   <button id="matrix" class="event">View seat matrix ↗</button>
+  </article>
+ </div>
+ <div id="directory" class="rail">Select a committee</div>
+ <div id="list" role="group" aria-label="Committee index"></div>
+ <p>Five of these eight committees will convene online for Event 01. The final selection is TBD. Select a section of the chamber to explore its briefing.</p>
+<section class="guide">
+ <div><small>01 / Preparation</small><h2 id="prepTitle"></h2><p id="prep"></p></div>
+ <div><small>02 / Chamber layout</small><h2>Inside the committee room</h2><p>Each of the 30 symbols represents one seat. As places fill, the symbols turn solid from left to right.</p><p>The order is illustrative. Individual assignments and portfolios stay private.</p></div>
+</section>
+</main>
+<footer>
+  <div><h2>IRIS MUN</h2><p>Bridging Diplomacy • Shaping Constitutional Prestige</p>
+    <small>Registration opening soon</small></div>
+  <div><small>Explore IRIS</small>
+    <a href="index.html">Home</a><a href="committees.html">Committees &amp; Councils</a>
+    <button data-info="Campus Ambassadors">Campus Ambassadors</button>
+    <button data-info="Fundraiser">Fundraiser</button></div>
+  <div><small>Secretariat HQ</small><button data-info="Secretariat & Teams">Secretariat &amp; Teams</button>
+    
+    <button data-info="Contact Us">Contact Us</button><button class="notify">Notify Me ↗</button></div>
+  <div class="base">© IRIS MUN <a href="#top">Back to top ↑</a></div>
+</footer>
+<dialog aria-labelledby="modalTitle">
+  <button id="close" aria-label="Close">×</button>
+  <small>IRIS / Inaugural edition</small>
+  <h2 id="modalTitle"></h2><p id="description"></p>
+  <form hidden>
+    <label>Full name<input required name="name" autocomplete="name" maxlength="90" pattern=".*\S.*"></label>
+    <label>Email address<input required name="email" type="email" autocomplete="email"></label>
+    <label>Phone number (+91)<input required name="phone" type="tel" autocomplete="tel-national" pattern="[6-9][0-9]{9}" maxlength="10" placeholder="10-digit mobile number"></label>
+    <button class="accent" id="submit">Notify Me ↗</button>
+    <p role="status"></p>
+  </form>
+</dialog>
+<dialog id="seats" aria-labelledby="matrixHeading">
+ <button id="dismiss" aria-label="Close seat matrix">×</button>
+ <small>IRIS / Seating plan</small>
+ <h2 id="matrixHeading"></h2>
+ <div class="room">
+  <div class="dais">Executive Board</div>
+  <div id="chairs" role="img" aria-label="30 seats in five rows of six"></div>
+ </div>
+ <p class="caption" role="status" id="count"></p>
+ <p id="legend" hidden>■ Filled　 □ Unfilled</p>
+ <div class="turn"><small>30 seats · Updates every 30s</small><button id="refresh" aria-label="Refresh seat count">↻</button></div>
+</dialog>
+<script>
+// Waitlist registration only.
+const WAITLIST_URL = IRIS_READY ? IRIS_API + "/waitlist" : "";
+const dialog = document.querySelector("dialog");
+const form = document.querySelector("form");
+const result = form.querySelector('[role="status"]');
+const menus = document.querySelectorAll("nav details");
+const descriptions = {
+  "Before the summit": "Read your mandate. Find two reliable sources for your assigned position, write a one-minute opening statement and identify one compromise you could accept.",
+  "On the floor": "Raise your placard to request the floor. Once recognised, address the chair, state your position and propose a specific change. Follow the chair’s instructions for motions and voting.",
+  "School delegations": "Choose a faculty adviser, collect expressions of interest and note each student’s preferred role. Wait for eligibility and group registration details before making travel arrangements.",
+  "Committees & Councils": "Joint Parliamentary Committee (JPC) · Agenda TBD. Additional councils will be announced soon.",
+  "Delegate Allocations": "Portfolio assignments and the itinerary will be available after registration opens.",
+  "Campus Ambassadors": "Represent IRIS at your school or college and help coordinate a delegation. Applications opening soon.",
+  "Fundraiser": "Community contributions will open once payment details are confirmed.",
+  "About IRIS MUN": "IRIS brings students together to debate legislative proposals and practise international diplomacy through committee simulations.",
+  "Secretariat & Teams": "The Organizing Committee, Delegate Affairs and Finance team directory is coming soon.",
+  "Contact Us": "Official contact channels will be announced soon."
+};
+
+function closeMenus(except) {
+  menus.forEach(menu => { if (menu !== except) menu.open = false; });
+}
+document.addEventListener("click", event => closeMenus(event.target.closest("details")));
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape") closeMenus();
+});
+document.querySelectorAll("[data-info], .notify").forEach(button => {
+  button.onclick = () => {
+    closeMenus();
+    const key = button.dataset.info;
+    document.querySelector("#modalTitle").textContent = key || "Notify Me";
+    document.querySelector("#description").textContent = key ? descriptions[key]
+      : WAITLIST_URL ? "Leave your details for application alerts."
+      : "Preview only. No details are sent or saved.";
+    form.hidden = Boolean(key);
+    result.textContent = "";
+    dialog.showModal();
+  };
+});
+document.querySelector("#close").onclick = () => dialog.close();
+dialog.onclose = () => form.reset();
+const submit = document.querySelector("#submit");
+if (!WAITLIST_URL) submit.textContent = "Test form →";
+form.onsubmit = async event => {
+  event.preventDefault();
+  if (!WAITLIST_URL) {
+    result.textContent = "Fields validated. No registration was created.";
+    return;
+  }
+  submit.disabled = true;
+  result.textContent = "Submitting…";
+  try {
+    const response = await fetch(WAITLIST_URL, {
+      method:"POST", headers:{"Content-Type":"application/json"},
+      body:JSON.stringify(Object.fromEntries(new FormData(form)))
+    });
+    if (!response.ok) throw Error();
+    result.textContent = "You’re on the waitlist.";
+    form.reset();
+  } catch {
+    result.textContent = "Could not confirm your signup. Please try again.";
+  } finally {
+    submit.disabled = false;
+  }
+};
+const entries = [
+ ['JPC','Joint Parliamentary Committee','Examine a legislative question from multiple party perspectives and work towards a joint recommendation.'],
+ ['IPL','IPL','Committee format and portfolio details are pending confirmation.'],
+ ['IP','IP','The Secretariat will publish role descriptions and participation guidelines with the briefing.'],
+ ['BLA','BLA','The committee mandate and rules of procedure will be announced with the briefing.'],
+ ['Lok Sabha','Lok Sabha','Represent a parliamentary constituency, question policy and negotiate amendments in India’s lower house.'],
+ ['UNHRC','United Nations Human Rights Council','Represent a member state and negotiate recommendations on human rights with other delegations.'],
+ ['UNW','UNW','The committee mandate and portfolio list are pending confirmation.'],
+ ['MCC','MCC','The Secretariat will release the simulation format and role assignments with the briefing.']
+];
+const byId=id=>document.getElementById(id);
+const sectors=byId('sectors'), list=byId('list');
+const point=(r,a)=>[r*Math.cos(a*Math.PI/180),r*Math.sin(a*Math.PI/180)];
+const num=i=>String(i+1).padStart(2,'0');
+let current=0;
+function band(r,R,a,b){
+ return 'M'+point(r,a)+'A'+[r,r,0,+(b-a>180),1,...point(r,b)]+'L'+point(R,b)+'A'+[R,R,0,+(b-a>180),0,...point(R,a)]+'Z';
+}
+byId('walls').innerHTML='<path d="'+band(317,322,153,387)+'" fill="#f8ecd5"/>';
+let serial=0;
+const tips=[
+ 'Pick a public bill and compare two clauses. Draft a revision to one clause and explain how it would change the law in practice.',
+ 'Practise ranking options under a fixed budget. Decide which trade-offs you would defend and when you would walk away from a deal.',
+ 'Try writing a 100-word account of a debate. Separate what speakers said from what you observed and check every quotation.',
+ 'Prepare a short argument for and against the same proposal. Identify one amendment both sides could accept.',
+ 'Choose a constituency and research a local issue. Turn that issue into a question for a minister and a follow-up question.',
+ 'Read a recent Council resolution. Identify who is asked to act, what resources they need and how progress could be measured.',
+ 'Compare two policies on equal participation. Write a recommendation with a clear objective and a measurable outcome.',
+ 'Make a briefing sheet with three columns for confirmed facts, unresolved questions and possible responses. Update it when new information arrives.'
+];
+entries.forEach(([label,title],i)=>{
+ const angles=[[-44,-2],[2,26],[154,178],[182,224],[226,247],[247,268],[272,293],[293,314]];
+ const [a,b]=angles[i];
+ const group=document.createElementNS('http://www.w3.org/2000/svg','g');
+ group.setAttribute('role','button');
+ group.setAttribute('tabindex','0');
+ group.setAttribute('aria-label',title);
+ group.dataset.mid=(a+b)/2;
+ let drawing='<path class="zone" d="'+band(104,318,a,b)+'"/>';
+ for(const r of [122,162,202,242]){
+   const gap=Math.asin(16/r)*180/Math.PI;
+   const left=a%90===2?a-2+gap:a;
+   const right=(b+2)%90===0?b+2-gap:b;
+   const count=Math.max(2,Math.round((right-left)*r/1080));
+   let d=band(r,r+9,left,right);
+   for(let j=1;j<count;j++){
+     const theta=left+(right-left)*j/count;
+     d+=' M'+point(r,theta)+'L'+point(r+9,theta);
+   }
+   drawing+='<path d="'+d+'" stroke="#30291f" fill="#faecd5"/>';
+   for(let j=0;j<count;j++){
+     const [x,y]=point(r+19,left+(right-left)*(j+.5)/count);
+     drawing+='<circle cx="'+x+'" cy="'+y+'" r="4" fill="#f7ead3" stroke="#30291f"/>';
+   }
+ }
+ const n=Math.round((b-a)/4);
+ for(let j=0;j<n;j++){
+   const t=a+(b-a)*(j+.5)/n;
+   const [x,y]=point(297,t),[tx,ty]=point(282,t);
+   drawing+='<circle cx="'+x+'" cy="'+y+'" r="4.3" fill="#f7ead3" stroke="#30291f"/><text x="'+tx+'" y="'+(ty+3)+'">'+num(serial++)+'</text>';
+ }
+ group.innerHTML=drawing;
+ group.onclick=()=>select(i);
+ group.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();select(i)}};
+ sectors.append(group);
+ const button=document.createElement('button');
+ button.innerHTML='<small>'+num(i)+'</small>'+label;
+ button.onclick=()=>{select(i);byId('title').scrollIntoView({block:'nearest'})};
+ list.append(button);
+});
+function select(index){
+ current=(index+entries.length)%entries.length;
+ const [label,title,brief]=entries[current];
+ byId('title').textContent=title;
+ byId('brief').textContent=brief;
+ byId('number').textContent='Briefing / '+num(current);
+ byId('centre').textContent=label;
+ byId('prepTitle').textContent='Practise for '+label;
+ byId('prep').textContent=tips[current]+' This is a practice exercise, not an official agenda.';
+ // Midpoint of the angular span and radial bounds of the selected section.
+ const angle=Number(sectors.children[current].dataset.mid);
+ const [x,y]=point((104+318)/2,angle);
+ byId('spot').setAttribute('transform','translate('+x+' '+y+')');
+ byId('leader').setAttribute('d','M'+point(55,angle)+'L'+[x,y]);
+ byId('matrixHeading').textContent=label+' · Seat matrix';
+ if(seats.open) loadCount(true);
+ entries.forEach((_,i)=>{
+   const active=i===current;
+   sectors.children[i].setAttribute('class',active?'sector active':'sector');
+   sectors.children[i].setAttribute('aria-pressed',active);
+   list.children[i].setAttribute('aria-pressed',active);
+ });
+ history.replaceState(null,'','#'+encodeURIComponent(label));
+}
+byId('next').onclick=()=>select(current+1);
+byId('prev').onclick=()=>select(current-1);
+function readLink(){
+ const index=entries.findIndex(([label])=>encodeURIComponent(label)===location.hash.slice(1));
+ select(Math.max(0,index));
+}
+window.addEventListener('hashchange',readLink);
+const seats=byId('seats');
+// This public feed contains totals only. Never point it at an allocation table.
+const countFeed = IRIS_READY ? IRIS_API + '/seat-counts' : './seat-counts.json';
+const total = 30;
+const chairs = byId('chairs');
+const icon = '<svg aria-hidden="true" viewBox="0 0 44 40"><rect x="2" y="2" width="40" height="15" rx="2"/><path d="M2 12H42"/><circle cx="22" cy="28" r="7.5"/></svg>';
+chairs.innerHTML = icon.repeat(total);
+let poll, pending;
+function displayCount(value, fallback){
+ const known=Number.isInteger(value) && value>=0 && value<=total;
+ const text=known ? value+' of '+total+' seats filled' : fallback;
+ byId('count').textContent=text;
+ chairs.setAttribute('aria-label', text);
+ chairs.classList.toggle('unknown',!known);
+ Array.from(chairs.children).forEach((chair,i)=>{
+   chair.classList.toggle('filled',known && i<value);
+ });
+ byId('legend').hidden=!known;
+}
+async function loadCount(reset=false){
+ pending?.abort();
+ const controller=new AbortController();
+ pending=controller;
+ const key=entries[current][0];
+ if(reset) displayCount(null,'Checking seat count…');
+ const timeout=setTimeout(()=>controller.abort(),8000);
+ try {
+   const response=await fetch(countFeed,{cache:'no-store',signal:controller.signal});
+   if(!response.ok) throw Error();
+   const payload=await response.json();
+   const data=IRIS_READY ? Object.fromEntries(payload.map(row=>[row.committee,row.filled])) : payload;
+   if(controller!==pending || !seats.open) return;
+   displayCount(data[key], data[key]===null?'Seat count not yet published':'Seat count unavailable');
+ } catch {
+   if(controller===pending && seats.open)
+    displayCount(null,location.protocol==='file:'?'Use Live Server to load seat counts.':'Seat count unavailable. Try refreshing.');
+ } finally { clearTimeout(timeout); }
+}
+byId('matrix').onclick=()=>{
+ seats.showModal();
+ loadCount(true);
+ clearInterval(poll);
+ poll=setInterval(()=>loadCount(),30000);
+};
+byId('refresh').onclick=()=>loadCount(true);
+byId('dismiss').onclick=()=>seats.close();
+seats.onclose=()=>{
+ clearInterval(poll);
+ pending?.abort();
+ pending=null;
+};
+readLink();
+</script>
+</body>
+</html>
