@@ -13,7 +13,26 @@ const rates=global.irisStaffRates??=new Map();
 const prod=()=>process.env.NODE_ENV==="production";
 const cookie=()=>prod()?"__Host-iris_oc":"iris_oc_dev";
 const hash=(value:string)=>createHash("sha256").update(value).digest("hex");
-const redis=()=>process.env.UPSTASH_REDIS_REST_URL&&process.env.UPSTASH_REDIS_REST_TOKEN?Redis.fromEnv():null;
+const redis = () => {
+  const url = process.env.UPSTASH_REDIS_REST_URL;
+  const token = process.env.UPSTASH_REDIS_REST_TOKEN;
+
+  if (url && token) {
+    return new Redis({ url, token });
+  }
+
+  const kvUrl = process.env.KV_REST_API_URL;
+  const kvToken = process.env.KV_REST_API_TOKEN;
+
+  if (kvUrl && kvToken) {
+    return new Redis({
+      url: kvUrl,
+      token: kvToken
+    });
+  }
+
+  return null;
+};
 function requireRedis(){const r=redis();if(!r&&prod())throw new Failure("Server setup incomplete: Redis required.",503);return r}
 function tokenFrom(req:NextRequest){const token=req.cookies.get(cookie())?.value;return token&&/^[a-zA-Z0-9_-]{43}$/.test(token)?token:null}
 const storageKey=(token:string)=>"iris:oc:session:"+hash(token);
