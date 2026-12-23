@@ -1,0 +1,21 @@
+IRIS MUN / Secretariat setup
+
+The admin database functions are already installed. Do not rerun setup.sql.
+In the IRIS-MUN project, open Authentication > Users > Add user > Create new user.
+Use the approved administrator email. Set a strong, unique password yourself.
+For your own verified address, select Auto Confirm User. Never confirm an address
+you have not verified. If an unexpected account already exists, stop and verify
+who controls it before granting access.
+
+Open admin.html with Live Server in VS Code. For a hosted copy use HTTPS.
+Sign in using your IRIS Auth account. Your Supabase dashboard password is separate.
+Each approved address binds to its confirmed user ID on first successful login.
+The session lasts at most 30 minutes. Reloading the page requires signing in again.
+Only use a trusted computer. Sign out when finished.
+
+Choose a committee, enter 0–30 and press Save. A blank value hides that count.
+Only counts are public. Waitlist searches use name, email or phone.
+There is no email delivery service or automatic registration approval.
+
+Only the owner should change the approved list in iris_private.admins.
+Use separate confirmed accounts. Remove an admin's row to block future requests.
