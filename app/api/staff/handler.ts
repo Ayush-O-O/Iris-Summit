@@ -4,7 +4,7 @@ import {auth,loginSchema,logoutToken,base,key,sb} from "@/lib/supabase";
 import {current,issue,Failure,limit,trustedIp,json} from "./session";
 export async function staff(req:NextRequest,path:string,b:unknown,portal="staff"){
  if(path==="activate"){
-  const body=z.strictObject({email:z.email().max(254).toLowerCase(),code:z.string().regex(/^\d{6}$/),password:z.string().min(14).max(72).refine(s=>new TextEncoder().encode(s).byteLength<=72)}).parse(b);
+  const body=z.strictObject({email:z.email().max(254).toLowerCase(),code:z.string().regex(/^\d{6,10}$/),password:z.string().min(14).max(72).refine(s=>new TextEncoder().encode(s).byteLength<=72)}).parse(b);
   await limit("invite-ip",trustedIp(req),5,900);await limit("invite-account",body.email,5,900);
   const client=auth();
   const {data,error}=await client.verifyOtp({email:body.email,token:body.code,type:"invite"});
