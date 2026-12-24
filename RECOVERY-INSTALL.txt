@@ -1,0 +1,56 @@
+IRIS v11 — ACCOUNT RECOVERY PATCH
+================================
+This is an incremental update for IRIS-Summit-v11-Next, not a new project.
+
+1. Stop the local dev server. Backup the existing project.
+   Extract the ZIP INSIDE the folder containing your v11 package.json.
+   Merge the app, lib, public and tests folders. Replace duplicate files.
+   Do not overwrite .env.local or your Git repository; neither is included.
+   No SQL migration or new npm packages are required.
+
+2. Supabase dashboard -> existing IRIS project -> Authentication -> Email Templates
+   -> Reset password (NOT Invite user).
+   Subject: IRIS MUN | Recover access to your workspace
+   Open RECOVERY-EMAIL.html in VS Code, select its SOURCE (Ctrl+A, Ctrl+C),
+   paste the entire HTML into the Reset password email body and save it.
+   Leave your working Brevo SMTP and Invite user template alone.
+   The recovery template MUST contain {{ .Token }} and link to:
+   https://iris-summit.vercel.app/recover
+   Do not use a ConfirmationURL or a token in a link.
+
+3. Open a PowerShell terminal in IRIS-Summit-v11-Next (NOT Iris-2):
+   npm run check
+   npm test
+   npm run dev
+   Test the local /recover page if needed. Stop with Ctrl+C.
+   git status
+   Check that .env.local and all secrets are NOT staged.
+   git add app lib public tests RECOVERY-INSTALL.txt RECOVERY-EMAIL.html
+   git diff --cached --stat
+   git commit -m "Add secure account recovery"
+   git push
+   Wait for Vercel's production deployment to be Ready.
+
+4. Send the member https://iris-summit.vercel.app/recover
+   They enter their already registered email, request ONE new recovery code,
+   check inbox/spam, enter the latest RECOVERY code (not old invitation code),
+   choose a password of at least 14 characters (max 72 UTF-8 bytes), confirm it,
+   and sign in at /staff (OC/CA) or /chair-scoring (EB).
+   The already assigned role is unchanged.
+   The existing /activate page accepts 6–10 digit codes, including leading zero.
+   The provider still verifies the exact configured code; app validation does
+   not make an invalid or expired code valid.
+
+5. If no email arrives, inspect Supabase Auth logs and Brevo transactional logs.
+   Wait at least 60 seconds between recovery requests; app rate limits are
+   3 requests per email, 5 per trusted IP per 15 minutes. Verification is
+   limited to 5 tries per email and IP per 15 minutes. Repeated requests
+   can invalidate older codes. Do not manually confirm users or share codes.
+   The confirmation message does not disclose whether an account exists.
+
+Notes: Existing Supabase password policy may also apply. Recovery relies on
+the existing iris_portal_access RPC; the previous workspace-live upgrade must
+already be installed. It works only for accounts with existing active IRIS
+membership. Successful recovery revokes Supabase refresh sessions. The public
+website design, role hierarchy, and existing invitation route are retained.
+The included email template must be configured manually before testing.

@@ -3,17 +3,32 @@ import {z} from "zod";
 import {auth,loginSchema,logoutToken,base,key,sb} from "@/lib/supabase";
 import {current,issue,Failure,limit,trustedIp,json} from "./session";
 export async function staff(req:NextRequest,path:string,b:unknown,portal="staff"){
- if(path==="activate"){
-  const body=z.strictObject({email:z.email().max(254).toLowerCase(),code:z.string().regex(/^\d{6,10}$/),password:z.string().min(14).max(72).refine(s=>new TextEncoder().encode(s).byteLength<=72)}).parse(b);
-  await limit("invite-ip",trustedIp(req),5,900);await limit("invite-account",body.email,5,900);
+ if(path==="recover/request"){
+  const body=z.strictObject({email:z.email().max(254).toLowerCase()}).parse(b);
+  await limit("recover-send-ip",trustedIp(req),5,900);await limit("recover-send-account",body.email,3,900);
+  // Do not disclose whether the email exists, is disabled, or received a message.
+  await auth().resetPasswordForEmail(body.email);
+  return json({ok:true});
+ }
+ if(path==="activate"||path==="recover/confirm"){
+  const recovering=path==="recover/confirm";
+  const body=z.strictObject({email:z.email().max(254).toLowerCase(),code:z.string().regex(/^[0-9]{6,10}$/),password:z.string().min(14).max(72).refine(s=>new TextEncoder().encode(s).byteLength<=72)}).parse(b);
+  const scope=recovering?"recover-verify":"invite";
+  await limit(scope+"-ip",trustedIp(req),5,900);await limit(scope+"-account",body.email,5,900);
   const client=auth();
-  const {data,error}=await client.verifyOtp({email:body.email,token:body.code,type:"invite"});
-  if(error||!data.session)throw new Failure("Invalid or expired invitation code.",400);
+  const {data,error}=await client.verifyOtp({email:body.email,token:body.code,type:recovering?"recovery":"invite"});
+  if(error||!data.session)throw new Failure(recovering?"Invalid or expired recovery code. Request a fresh recovery email.":"Invalid or expired invitation code. Try account recovery.",400);
   try{
    const allowed=await Promise.all(["staff","ambassador","chair-scoring"].map(portal=>sb("rpc/iris_portal_access",{portal},data.session!.access_token)));
    if(!allowed.includes(true))throw new Failure("No active IRIS membership. Contact the Secretariat.",403);
    const update=await client.updateUser({password:body.password});
    if(update.error)throw new Failure("Could not set password. Contact the Secretariat.",409);
+   if(recovering){
+    // Revoke refresh tokens from other devices after a successful reset.
+    // Supabase may keep existing JWTs valid until expiry; existing role checks remain mandatory.
+    const revoked=await client.signOut({scope:"global"});
+    if(revoked.error)throw new Failure("Password saved, but session revocation could not be confirmed. Contact the Secretariat if needed.",503);
+   }
    return json({ok:true});
   }finally{await logoutToken(data.session.access_token)}
  }
