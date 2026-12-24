@@ -13,11 +13,12 @@ const fields={title:short(180),assignee:uuid,priority,dueDate:date.nullable(),no
 const range={from:date.optional(),to:date.optional()};
 const member=z.strictObject({email:z.email().max(254).toLowerCase(),name:short(100),department:short(80),division:z.enum(["secretariat","advisory","usg","eb","ca"]),designation:short(80),invite:z.boolean()}).superRefine((v,ctx)=>{
  const choices:Record<string,string[]>={secretariat:["Founder","President","Secretary General","Director General"],advisory:["Chief Advisor","Advisor"],usg:["USG"],eb:["Chair","Co-Chair"],ca:["Campus Ambassador"]};
- if(!choices[v.division].includes(v.designation))ctx.addIssue({code:"custom",message:"Invalid designation"});
+ if(!["secretariat","advisory"].includes(v.division)&&!choices[v.division].includes(v.designation))ctx.addIssue({code:"custom",message:"Invalid designation"});
  if(v.division==="secretariat"&&v.department!=="Secretariat"||v.division==="advisory"&&v.department!=="Advisory Board"||v.division==="ca"&&v.department!=="Campus Ambassadors")ctx.addIssue({code:"custom",message:"Invalid department"});
 });
 const schemas={
  me:z.strictObject({}),
+ snapshot:z.strictObject({}),
  "portal/me":z.strictObject({portal:z.enum(["ambassador","chair-scoring"])}),
  members:z.strictObject({}),
  tasks:z.strictObject({assignee:uuid.optional(),priority:priority.optional(),status:status.optional()}),
@@ -55,11 +56,11 @@ async function verified(req:Request){
  const token=req.headers.get("Authorization")?.match(/^Bearer ([\w.-]{20,8192})$/)?.[1];
  if(!token)throw new Failure("Sign in first",401);
  const response=await fetch(base+"/auth/v1/user",{headers:{apikey:publishable,Authorization:"Bearer "+token},signal:AbortSignal.timeout(10000)});
- if(!response.ok)throw new Failure("Sign in again",401);
+ if(!response.ok)throw new Failure(response.status>=500?"Authentication service unavailable":"Sign in again",response.status>=500?503:401);
  const user=await response.json();
  // Auth server has authenticated this exact JWT. Claims are still checked against DB sessions.
  const raw=token.split(".")[1];const jwt=JSON.parse(atob(raw.replace(/-/g,"+").replace(/_/g,"/").padEnd(Math.ceil(raw.length/4)*4,"=")));
- if(jwt.sub!==user.id||jwt.aal!=="aal2"||!user.email_confirmed_at||!uuid.safeParse(jwt.session_id).success||jwt.exp<=Math.floor(Date.now()/1000))throw new Failure("Authenticator verification required",403);
+ if(jwt.sub!==user.id||!user.email_confirmed_at||!uuid.safeParse(jwt.session_id).success||jwt.exp<=Math.floor(Date.now()/1000))throw new Failure("Verified account required",403);
  return {uid:uuid.parse(user.id),sid:uuid.parse(jwt.session_id)};
 }
 Deno.serve(async req=>{
@@ -91,7 +92,7 @@ Deno.serve(async req=>{
    if(invite){
     await dispatch("invite_prepare",{email:fields.email});
     // Supabase sends the invitation OTP using the project's configured invite template.
-    const invited=await privateCall("/auth/v1/invite",{email:fields.email});
+    const invited=await privateCall("/auth/v1/invite",{email:fields.email}).catch(()=>{throw new Failure("Invitation could not be sent. Check SMTP settings, email address and Supabase email rate limits.",409)});
     const invitedId=uuid.parse(invited.id);
     await dispatch("member_add",{...fields,invitedId});
     return json({invited:true});
@@ -104,6 +105,7 @@ Deno.serve(async req=>{
    const output=data.format==="csv"?csv(data.table,payload):xlsx(data.table,payload);
    return new Response(output,{headers:{...headers,"Content-Type":data.format==="csv"?"text/csv;charset=utf-8":"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet","Content-Disposition":'attachment; filename="iris-'+data.table+'.'+data.format+'"',"Access-Control-Expose-Headers":"Content-Disposition"}});
   }
+  if(path==="snapshot"&&payload.tasks?.length>500)throw new Failure("More than 500 tasks. Archive completed tasks.",413);
   if(path==="tasks"&&payload.length>500)throw new Failure("More than 500 tasks. Apply filters.",413);
   if(Array.isArray(payload)&&payload.length>5000)throw new Failure("Narrow the date range.",413);
   return json(payload);

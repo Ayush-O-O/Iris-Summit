@@ -1,2 +1,1 @@
-import {portalPage} from "@/lib/portal-page";
-export function GET(){return portalPage("ambassador")}
+export function GET(){return new Response(null,{status:308,headers:{Location:"/staff"}})}

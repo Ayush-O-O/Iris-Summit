@@ -2,7 +2,7 @@ import {NextRequest} from 'next/server'
 import {staff} from '../handler'
 import {readJson,Failure,json} from '../session'
 import {z} from 'zod'
-const routes=new Set(['login','mfa','logout','me','members','members/add','members/toggle','members/reset','password/change','tasks','tasks/create','tasks/update','logs','logs/save','attendance','attendance/save','export','activate'])
+const routes=new Set(['login','mfa','logout','me','snapshot','members','members/add','members/toggle','members/reset','password/change','tasks','tasks/create','tasks/update','logs','logs/save','attendance','attendance/save','export','activate'])
 export async function POST(req:NextRequest,ctx:{params:Promise<{action:string[]}>}){
  try{
  const parts=(await ctx.params).action;

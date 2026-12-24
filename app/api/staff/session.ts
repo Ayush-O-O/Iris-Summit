@@ -1,65 +1,16 @@
-import {createHash,randomBytes} from "node:crypto";
+import {createHash} from "node:crypto";
 import {isIP} from "node:net";
-import {NextRequest,NextResponse} from "next/server";
-import {Redis} from "@upstash/redis";
+import {NextRequest} from "next/server";
 import {Ratelimit} from "@upstash/ratelimit";
-export class Failure extends Error {constructor(message:string,public status=400){super(message)}}
+import {createSessionStore,Failure,json,prod,requireRedis} from "@/lib/session-store";
+export {Failure,json} from "@/lib/session-store";
+export type {Session} from "@/lib/session-store";
 export const assert=(ok:unknown,message:string,status=400):asserts ok => {if(!ok)throw new Failure(message,status)};
-export const json=(data:unknown,status=200)=>NextResponse.json(data,{status,headers:{"Cache-Control":"private, no-store"}});
-export type Session={mode:"pending"|"active";access:string;refresh?:string;factor?:string;email:string;expires:number};
-const global=globalThis as typeof globalThis & {irisStaffSessions?:Map<string,{s:Session,until:number}>;irisStaffRates?:Map<string,{hits:number,until:number}>};
-const sessions=global.irisStaffSessions??=new Map();
+const global=globalThis as typeof globalThis & {irisStaffRates?:Map<string,{hits:number,until:number}>};
 const rates=global.irisStaffRates??=new Map();
-const prod=()=>process.env.NODE_ENV==="production";
-const cookie=()=>prod()?"__Host-iris_oc":"iris_oc_dev";
-const hash=(value:string)=>createHash("sha256").update(value).digest("hex");
-const redis = () => {
-  const url = process.env.UPSTASH_REDIS_REST_URL;
-  const token = process.env.UPSTASH_REDIS_REST_TOKEN;
-
-  if (url && token) {
-    return new Redis({ url, token });
-  }
-
-  const kvUrl = process.env.KV_REST_API_URL;
-  const kvToken = process.env.KV_REST_API_TOKEN;
-
-  if (kvUrl && kvToken) {
-    return new Redis({
-      url: kvUrl,
-      token: kvToken
-    });
-  }
-
-  return null;
-};
-function requireRedis(){const r=redis();if(!r&&prod())throw new Failure("Server setup incomplete: Redis required.",503);return r}
-function tokenFrom(req:NextRequest){const token=req.cookies.get(cookie())?.value;return token&&/^[a-zA-Z0-9_-]{43}$/.test(token)?token:null}
-const storageKey=(token:string)=>"iris:oc:session:"+hash(token);
+const hash=(v:string)=>createHash("sha256").update(v).digest("hex");
 function cleanup<T extends {until:number}>(map:Map<string,T>){for(const [k,v] of map)if(v.until<=Date.now())map.delete(k)}
-export async function current(req:NextRequest){
- const token=tokenFrom(req);if(!token)return null;
- const r=requireRedis();const key=storageKey(token);
- const s=r?await r.get<Session>(key):sessions.get(key)?.s;
- return s&&s.expires>Date.now()?s:null;
-}
-export async function remove(req:NextRequest){
- const token=tokenFrom(req);if(!token)return 0;
- const r=requireRedis(),key=storageKey(token);
- return r?await r.del(key):Number(sessions.delete(key));
-}
-export async function issue(req:NextRequest,s:Session|null,payload:unknown={}){
- await remove(req);
- const response=json(payload);
- if(!s){response.cookies.set(cookie(),"",{httpOnly:true,secure:prod(),sameSite:"strict",path:"/",maxAge:0});return response}
- const ttl=Math.floor((s.expires-Date.now())/1000);
- if(ttl<=0)throw new Failure("Session expired.",401);
- const r=requireRedis(),token=randomBytes(32).toString("base64url"),key=storageKey(token);
- if(r)await r.set(key,s,{ex:ttl});
- else{cleanup(sessions);sessions.set(key,{s,until:s.expires})}
- response.cookies.set(cookie(),token,{httpOnly:true,secure:prod(),sameSite:"strict",path:"/",maxAge:ttl});
- return response;
-}
+export const {current,remove,issue}=createSessionStore("iris:oc:session:","__Host-iris_oc","iris_oc_dev");
 export function validOrigin(req:NextRequest){
  const origin=req.headers.get("origin");
  const expected=process.env.APP_ORIGIN;

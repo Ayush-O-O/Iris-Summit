@@ -1,0 +1,79 @@
+IRIS v11 — live workspace upgrade (merge into existing Next.js project)
+
+This is an incremental patch, not a new site. Stop the local server. Extract into the
+folder containing your v11 package.json, merging folders and replacing matching files.
+No public home, event, committee, sponsorship or navigation HTML is replaced.
+No dependency changes. Keep your current .env.local and Vercel settings.
+The Supabase migration iris_live_workspace_password_sessions is already applied
+to the existing IRIS project, and iris-staff Edge Function v3 is already deployed.
+The included SQL and Edge source are for version control/recovery: DO NOT rerun them.
+
+Run:
+  npm run check
+  npm run dev
+Then open /staff; verify your credentials. Old sessions can need a one-time fresh login.
+Run npm test and node tests/staff.mjs (mock-browser test) if desired.
+Commit the patch to main and push; Vercel will redeploy:
+  git status --short
+  git add app lib public supabase tests WORKSPACE-LIVE-INSTALL.txt
+  git commit -m "Live role-scoped workspace and persistent sessions"
+  git push
+Never commit .env.local, app passwords, or secret keys.
+
+Production: APP_ORIGIN=https://iris-summit.vercel.app (no final slash).
+Requires existing Redis KV_REST_API_URL + KV_REST_API_TOKEN, or matching UPSTASH_REDIS_REST_*.
+Do not create another database. Do not add Supabase service role keys to Vercel.
+With the existing Supabase project, no additional Next environment variables are needed.
+
+Staff: /staff is shared by Secretariat, Advisory, USGs, OC and CAs.
+The original permissions remain: designation is a display title, not an access grant.
+The existing Secretariat administrator/owner alone can add members and access /admin.
+CA UI is limited to own assignments and referral code; CA Affairs USG may assign CA
+tasks. EB accounts use /chair-scoring; /ambassador redirects to /staff.
+Secretariat and Advisory position strings are freely editable when adding members.
+Existing titles, roles, access and member records are not changed.
+
+Initial skeleton; cached tab switches; optimistic local display after confirmed saves;
+private authorized change notifications via Supabase Postgres Changes -> Next SSE ->
+background snapshot. Silent reconciliation every 30 seconds while visible also catches
+missed events. No sync badge. Errors still visible. A disconnected realtime stream
+reconnects, and does not log users out. Performance depends on connection and hosts.
+Browser tests simulated the SSE event; test the actual Vercel connection with two
+authorized accounts before relying on it. The live database's scoped feed was tested
+with rolled-back fixtures. No production test users were added.
+
+Passwords and sessions: mandatory authenticator step removed by request. Role checks,
+confirmed emails, rate limiting, opaque HttpOnly Secure cookies and server-side
+refresh-token storage preserved. No application inactivity or absolute session timer.
+Browser cookie limits (up to 400 days), provider revocation, password changes, access
+removal, manual logout and browser data clearing can require a new login. Redis stores
+refresh state until revoked/invalidated. Use strong individual passwords. Removing
+MFA raises account takeover risk, especially for administrator accounts.
+
+Gmail invitations (configuration still required)
+1. Create/use a dedicated IRIS Gmail account. Enable Google 2-Step Verification on
+   this SENDER account only (not IRIS staff users). Visit
+   https://myaccount.google.com/apppasswords and make an IRIS SMTP app password.
+   Some managed accounts and security configurations do not offer app passwords.
+2. In existing Supabase project: Authentication > Emails > SMTP Settings (or
+   Custom SMTP). Enable custom SMTP:
+   Sender email: full dedicated Gmail address
+   Sender name: IRIS Summit
+   Host: smtp.gmail.com
+   Port: 587 (STARTTLS)
+   Username: full dedicated Gmail address
+   Password: Google app password; enter directly in Supabase, never in chat or Git.
+3. Authentication > Email Templates > Invite user. Example subject:
+   Your IRIS Summit workspace invitation
+   Example body (HTML):
+   <h2>IRIS Summit invitation</h2>
+   <p>Your one-time activation code is <strong>{{ .Token }}</strong>.</p>
+   <p><a href="https://iris-summit.vercel.app/activate">Activate your IRIS account</a>.</p>
+   <p>Enter your email, the code and your own password.</p>
+   Set Auth Site URL to https://iris-summit.vercel.app and check allowed redirects.
+   No password or invite token in URL. The invitation is one-time, not login 2FA.
+4. As Secretariat owner, /staff -> Team directory -> Add member -> send invitation
+   code. Test with a real authorised new email, check spam, activate at /activate,
+   then sign into /staff or /chair-scoring depending on assigned division.
+   Google and Supabase sending/rate limits apply; Gmail is suitable for small team
+   onboarding, not event-wide mail blasts. No custom domain needed.

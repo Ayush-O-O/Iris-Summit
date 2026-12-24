@@ -3,7 +3,7 @@ const $=id=>document.getElementById(id);
 let signedIn=false,pending=false,expiry,page=0,query='',generation=0,requestID=0;
 let logoutPending=Promise.resolve();
 const notify=message=>$('notice').textContent=message;
-function lock(message=''){
+function lock(message='',revoke=false){
   const hadSession=signedIn||pending;
   signedIn=pending=false;generation++;requestID++;clearTimeout(expiry);
   $('desk').hidden=$('out').hidden=$('mfa').hidden=true;
@@ -13,11 +13,10 @@ function lock(message=''){
   $('rows').replaceChildren();$('grid').replaceChildren();
   $('matches').textContent='';$('heading').textContent='Waitlist';
   page=0;query='';notify(message);
-  if(hadSession) logoutPending=fetch('/api/admin/logout',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}',keepalive:true}).catch(()=>{});
+  if(revoke) logoutPending=fetch('/api/admin/logout',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}',keepalive:true}).catch(()=>{});
 
 }
-$('out').onclick=()=>lock('Signed out on this device.');
-window.addEventListener('pagehide',()=>lock());
+$('out').onclick=()=>lock('Signed out on this device.',true);
 async function rpc(name,data){
   const version=generation;
   const res=await fetch('/api/admin/'+name,{
@@ -61,6 +60,9 @@ async function load(first=false){
   const id=++requestID;
   const data=await rpc('dashboard',{page_no:page,term:query});
   if(id!==requestID)return;
+  render(data,first);
+}
+function render(data,first=false){
   if(first)paintSeats(data.counts);
   $('heading').textContent='Waitlist · '+data.total;
   $('rows').replaceChildren();
@@ -94,37 +96,17 @@ $('login').onsubmit=async e=>{
     await logoutPending;
     const result=await authCall('login',{email:$('email').value.trim(),password:$('password').value});
     if(version!==generation)return;
-    pending=true;
-    expiry=setTimeout(()=>lock('Authenticator session ended. Please sign in again.'),300000);
-    $('login').reset();$('login').hidden=true;$('mfa').hidden=false;
-    if(result.qr&&result.qr.startsWith('data:image/')){
-      $('mfaQR').src=result.qr;
-      $('mfaKey').textContent=result.setupKey||'';
-      $('mfaSetup').hidden=false;
-    }
+    pending=false;signedIn=true;
+    $('login').reset();$('login').hidden=true;$('mfa').hidden=true;
+    if(result.dashboard)render(result.dashboard,true);else await load(true);
+    if(version!==generation)return;
+    $('desk').hidden=$('out').hidden=false;
     notify('');
   }catch(err){if(version===generation){$('password').value='';notify(err.message||'Sign-in failed.')}}
   finally{button.disabled=false}
 };
-$('mfaBack').onclick=()=>lock();
-$('mfa').onsubmit=async e=>{
-  e.preventDefault();
-  const version=generation,button=e.currentTarget.querySelector('button');
-  button.disabled=true;notify('Verifying code…');
-  try{
-    await authCall('mfa',{code:$('mfaCode').value});
-    if(version!==generation)return;
-    pending=false;signedIn=true;
-    clearTimeout(expiry);expiry=setTimeout(()=>lock('Session ended. Please sign in again.'),1800000);
-    await load(true);
-    if(version!==generation)return;
-    $('mfa').reset();$('mfaQR').removeAttribute('src');$('mfaKey').textContent='';$('mfaSetup').hidden=true;
-    $('mfa').hidden=$('login').hidden=true;
-    $('desk').hidden=$('out').hidden=false;tab(false);notify('');
-  }catch(err){
-    if(version===generation){$('mfaCode').value='';if(signedIn)lock('Could not open the workspace. Sign in again.');else notify(err.message||'Verification failed.')}
-  }finally{button.disabled=false}
-};
+$('mfaBack').onclick=()=>lock('',true);
+
 function refresh(){
   notify('');
   load().catch(()=>{if(signedIn)notify('Could not refresh. Try searching again.')});
@@ -134,3 +116,6 @@ $('listTab').onclick=()=>{tab(true);refresh()};
 $('search').onsubmit=e=>{e.preventDefault();query=$('term').value.trim();page=0;refresh()};
 $('prev').onclick=()=>{page=Math.max(0,page-1);refresh()};
 $('next').onclick=()=>{page++;refresh()};
+
+// Restore an existing opaque server session without requiring a new login.
+(async()=>{const v=generation;$('login').hidden=true;try{await load(true);if(v!==generation)return;signedIn=true;$('desk').hidden=$('out').hidden=false;notify('')}catch{if(v===generation)$('login').hidden=false}})();
