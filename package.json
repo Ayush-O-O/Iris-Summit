@@ -3,21 +3,27 @@
   "version": "11.0.0",
   "private": true,
   "scripts": {
-    "dev": "next dev --webpack --hostname 127.0.0.1",
-    "build": "next build --webpack",
+    "dev": "npm run build:ui && next dev --webpack --hostname 127.0.0.1",
+    "build": "npm run build:ui && next build --webpack",
     "start": "next start",
     "check": "tsc --noEmit",
     "test": "node --import tsx --test tests/*.test.ts",
-    "test:ui": "node tests/visual.mjs"
+    "test:ui": "node tests/visual.mjs",
+    "ui": "vite --config frontend/vite.config.mjs",
+    "build:ui": "node --import tsx frontend/private/render.tsx && vite build --config frontend/vite.config.mjs",
+    "test:teams": "npm run build:ui && node tests/team.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.121.0",
     "@upstash/ratelimit": "2.2.4",
     "@upstash/redis": "1.41.1",
+    "aws4fetch": "^1.0.20",
     "jose": "6.3.1",
+    "jsqr": "^1.4.0",
     "next": "16.5.3",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "sharp": "^0.35.6",
     "zod": "4.6.7"
   },
   "devDependencies": {
@@ -27,6 +33,7 @@
     "@types/react-dom": "19.3.0",
     "playwright-core": "1.66.1",
     "tsx": "4.23.16",
-    "typescript": "5.9.3"
+    "typescript": "5.9.3",
+    "vite": "8.4.6"
   }
 }

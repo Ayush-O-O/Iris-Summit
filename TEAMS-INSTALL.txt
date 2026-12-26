@@ -1,0 +1,36 @@
+IRIS SUMMIT v11 — SECRETARIAT & TEAMS PAGE
+========================================
+This patch adds /teams without replacing your existing homepage or portals.
+
+1. Stop npm run dev (Ctrl+C). Back up the project.
+2. Extract this ZIP INSIDE IRIS-Summit-v11-Next, where package.json lives.
+   Merge app, lib, public, site and tests. Replace the existing lib/document.ts.
+   That file registers teams.html and converts the homepage's existing
+   Secretariat & Teams buttons to /teams links. Your homepage file stays intact.
+3. Run npm run dev and open http://127.0.0.1:3000/teams.
+   Check Community -> Secretariat & Teams on the homepage as well.
+   No npm install, Supabase changes, or new environment variables required.
+
+EDIT THE ROSTER
+---------------
+Open public/team/roster.js. The starter entries are unannounced positions,
+not confirmed appointments. Replace empty name strings with approved names.
+Place the approved headshots inside public/team/photos/ and set their paths:
+  { group: "secretariat", role: "Founder", name: "Full name",
+    image: "/team/photos/founder.webp", bio: "Optional short introduction" },
+Allowed groups: secretariat, advisory, usg.
+You can add or remove entries and type any role. The public directory does NOT
+set permissions, read private staff data, or require changes to Supabase.
+Keep private information out of this PUBLIC JavaScript file.
+If you change a person's photo, use a new filename to avoid cached older images.
+Contact details are currently marked as to be announced.
+
+DEPLOY
+------
+From the project directory:
+  npm run check
+  npm run build
+  git add app/teams lib/document.ts public/team site/teams.html tests/team.mjs tests/team-route.test.ts TEAMS-INSTALL.txt
+  git commit -m "Add Secretariat and teams directory"
+  git push
+After Vercel deploys, visit https://iris-summit.vercel.app/teams.

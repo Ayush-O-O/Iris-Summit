@@ -1,0 +1,17 @@
+[
+  {
+    "number":"01",
+    "name":"IRIS Prism",
+    "page":"/prism",
+    "format":"Online",
+    "summary":"Five committees, from the Security Council to Lok Sabha. Join the debate from wherever you are.",
+    "action":"Join interest list",
+    "link":"/prism#interest",
+    "featured":true
+  },
+  {
+    "number":"02",
+    "sealed":true,
+    "sponsored":true
+  }
+]

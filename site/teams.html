@@ -7,88 +7,11 @@
 <title>Secretariat &amp; Teams • IRIS MUN</title>
 <link rel="stylesheet" href="/style.css">
 <link rel="stylesheet" href="/team/team.css?v=2">
-<script defer src="/team/roster.js"></script>
-<script defer src="/team/team.js?v=2"></script>
+<script src="/team/roster.js"></script>
+<script type="module" src="/iris-ui/main.js"></script>
+<link rel="stylesheet" href="/summit.css">
 </head>
 <body class="team-page" id="top">
-<header>
-  <a class="brand" href="/"><img src="/assets/logo.webp" alt=""><span>IRIS MUN<small>Inaugural Summit</small></span></a>
-  <nav aria-label="Main navigation">
-    <details>
-      <summary>Summit &amp; Portal</summary>
-      <div class="drop">
-        <a href="/event-01">Online MUN</a>
-        <span>Event 02 <em>Coming soon</em></span>
-        <a href="/committees">Committees &amp; Councils</a>
-      </div>
-    </details>
-    <button type="button" data-team-info="fundraiser">Fundraiser</button>
-    <a href="/#sponsorship">Sponsorship</a>
-    <details>
-      <summary>Community</summary>
-      <div class="drop">
-        <button type="button" data-team-info="about">About IRIS MUN</button>
-        <a href="/teams" aria-current="page">Secretariat &amp; Teams</a>
-        <a href="/staff">Staff sign in</a>
-      </div>
-    </details>
-  </nav>
-  <small class="badge">Dates &amp; venue · TBD</small>
-  <a class="outline" href="/staff">OC workspace ↗</a>
-</header>
-<main>
-  <section class="front" aria-labelledby="team-title">
-    <canvas id="engraving" aria-hidden="true"></canvas>
-    <div class="front-copy">
-      <small>IRIS Summit &nbsp; / &nbsp; Inaugural edition</small>
-      <h1 id="team-title">Secretariat <i>&amp;</i> Teams</h1>
-      <p>Meet the people behind IRIS Model United Nations.</p>
-    </div>
-  </section>
-  <section class="team-directory" id="directory" aria-label="Organising committee directory">
-    <div class="team-controls">
-      <div class="team-filters" role="group" aria-label="Filter teams">
-        <button type="button" data-filter="all" aria-pressed="true">All teams</button>
-        <button type="button" data-filter="secretariat" aria-pressed="false">Secretariat</button>
-        <button type="button" data-filter="advisory" aria-pressed="false">Advisory Board</button>
-        <button type="button" data-filter="usg" aria-pressed="false">USGs</button>
-      </div>
-      <div class="tools">
-        <label class="team-search"><input id="team-search" type="search" aria-label="Search by name or role" placeholder="Search name or role" autocomplete="off" maxlength="100"></label>
-        <button id="layout" type="button" aria-label="List view" aria-pressed="false" title="List view"><span></span></button>
-      </div>
-    </div>
-    <p id="team-status" class="team-status" role="status"></p>
-    <div id="team-groups"></div>
-    <noscript><p>The team directory requires JavaScript to display the profiles.</p></noscript>
-    <div id="team-empty" class="team-empty" hidden><h3>No matching profiles</h3><p>Try a different search or choose All teams.</p><button id="reset-filters" class="outline" type="button">Clear search and filters</button></div>
-  </section>
-  <section id="contact" class="closing">
- <small>IRIS Summit</small>
- <p>“The work of bringing a room together begins long before the first motion.”</p>
- <a href="/#sponsorship">Partner with IRIS →</a>
-</section>
-</main>
-<footer>
-  <div><h2>IRIS MUN</h2><p>Bridging Diplomacy • Shaping Constitutional Prestige</p><small>Registration opening soon</small></div>
-  <div><small>Explore IRIS</small><a href="/">Home</a><a href="/committees">Committees &amp; Councils</a><a href="/event-01">Online MUN</a><a href="/#sponsorship">Sponsorship</a></div>
-  <div><small>Secretariat HQ</small><a href="/teams" aria-current="page">Secretariat &amp; Teams</a><a href="/staff">OC workspace</a></div>
-  <div class="base">© IRIS MUN <a href="#top">Back to top ↑</a></div>
-</footer>
-<dialog id="folio" aria-labelledby="person">
- <button id="dismiss" aria-label="Close profile" autofocus>×</button>
- <div class="spread">
-   <div id="full-photo"></div>
-   <div class="leaf">
-     <small id="division"></small>
-     <div aria-live="polite"><h2 id="person"></h2><p id="position"></p><p id="story"></p></div>
-     <div class="turn"><button id="prev" aria-label="Previous profile">←</button><small id="index"></small><button id="next" aria-label="Next profile">→</button></div>
-   </div>
- </div>
-</dialog>
-<dialog id="team-info" aria-labelledby="team-info-title">
-  <button id="team-info-close" type="button" aria-label="Close">×</button>
-  <h2 id="team-info-title"></h2><p id="team-info-content"></p>
-</dialog>
-</body>
-</html>
+<div id="root"></div>
+<noscript>Enable JavaScript to explore IRIS MUN.</noscript>
+</body></html>

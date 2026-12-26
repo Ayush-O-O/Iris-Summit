@@ -1,0 +1,52 @@
+.iris-social{display:flex;flex-wrap:wrap;gap:6px;padding-top:10px}
+.iris-social a{display:grid;place-items:center;width:34px;height:34px;border:1px solid var(--line);border-radius:50%;color:#713543;transition:background .2s,transform .2s}
+.iris-social a:is(:hover,:focus-visible){background:#d58a94;color:#1e1e24;transform:translateY(-2px)}
+.iris-social svg{width:17px;height:17px;stroke:currentColor;stroke-width:1.85;fill:none;stroke-linecap:round;stroke-linejoin:round}
+#folio .iris-social a{width:40px;height:40px}
+.list .profile-entry:has(.iris-social){display:flex;align-items:center;gap:15px;border-bottom:1px solid var(--line)}
+.list .profile-entry:has(.iris-social) .member-card{border:0}
+.list .iris-social{flex:none;padding:0}
+.profile-entry{min-width:0}
+#team-groups:not(.list) .member-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:24px clamp(14px,2vw,32px)}
+#team-groups:not(.list) .profile-entry{display:flex;flex-direction:column}
+#team-groups:not(.list) .caption{box-sizing:border-box;height:116px;grid-template-rows:2.6em 1fr;gap:3px 6px;padding:14px 0 9px;align-items:start}
+#team-groups:not(.list) .name,#team-groups:not(.list) .role{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+#team-groups:not(.list) .name{font-size:clamp(19px,1.7vw,26px)}
+#team-groups:not(.list) .role{font-size:11px;line-height:1.3;align-self:end}
+#team-groups:not(.list) .expand{align-self:center}
+#team-groups:not(.list):has(.iris-social) .profile-entry{padding-bottom:46px;position:relative}
+#team-groups:not(.list) .iris-social{position:absolute;bottom:0;left:0;width:100%;gap:3px}
+#team-groups:not(.list) .iris-social a{width:min(34px,calc((100% - 12px)/5));height:auto;aspect-ratio:1}
+.team-page .mount{border:1px solid #97775b91;padding:clamp(4px,.5vw,8px);background:#fff6e6;box-shadow:0 7px 15px -11px #502c22a3}
+.team-page .mount:after{inset:4.5%;display:block;border:1px solid #fff1d8a6;z-index:1}
+.team-page .seal{z-index:2}
+.team-page .print,#folio #full-photo .print{display:grid;place-items:center;aspect-ratio:4/5;width:100%;height:auto;overflow:hidden;isolation:isolate}
+.portrait-wash{position:absolute;width:100%;height:100%;inset:0;object-fit:cover;transform:scale(1.28);filter:blur(22px) saturate(.7);opacity:.65;background:#f7e7ce}
+.print .portrait-fit{position:absolute;inset:0;margin:auto;overflow:hidden}
+.team-page .portrait-fit .photo,#folio #full-photo .photo,.team-page .member-card:hover .photo{position:absolute;object-fit:contain;transform:none;background:transparent;max-width:none;max-height:none;filter:none}
+#folio{--frame:min(430px,46vw,68dvh);width:calc(2 * var(--frame));max-height:94dvh;overflow:auto}
+#folio .spread{display:grid;grid-template-columns:1fr 1fr;height:calc(1.25 * var(--frame))}
+#folio #full-photo{display:block;background:#fff6e6}
+#folio .leaf{display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:15px;padding:42px 26px 20px;min-height:0;overflow:hidden}
+#folio .profile-copy{align-self:center;overflow:auto;max-height:100%}
+#folio #person{font-size:clamp(34px,3.6vw,54px)}
+#folio #division{padding-right:16px}
+#folio #position{margin:10px 0 0;overflow-wrap:anywhere}
+#folio #story{line-height:1.55;margin:14px 0 0}
+@media(max-width:1000px){#team-groups:not(.list) .member-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:780px){
+ #team-groups:not(.list) .member-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 12px}
+ .list .profile-entry:has(.iris-social){display:block}
+ .list .iris-social{padding:0 0 10px}
+ #folio{--frame:min(92vw,380px,42dvh);width:max(min(92vw,310px),var(--frame))}
+ #folio .spread{display:block;height:auto}
+ #folio .leaf{height:clamp(240px,36dvh,320px);padding:18px;gap:10px}
+ #folio #dismiss{border-radius:50%}
+ #folio #person{font-size:32px}
+ #folio .turn{padding-top:5px}
+ #folio #full-photo .monogram{max-width:140px}
+ #team-groups:not(.list) .caption{height:104px}
+}
+@media(max-height:540px) and (min-width:781px){
+ #folio{--frame:320px}
+}

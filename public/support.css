@@ -1,0 +1,33 @@
+.support{background:url('/archive-grain.svg'),linear-gradient(112deg,#fcf1da,#f7e7ce);overflow-wrap:anywhere}
+.support .folio{padding:clamp(46px,6vw,130px) 6vw;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7vw;border-bottom:1px solid var(--line)}
+.support .cover{align-items:center;gap:3vw;padding-block:4vw}
+.support .wash{background:#d58a9436}
+.support small{letter-spacing:.08em;color:#803543}
+.support h1,.support h2,.support h3,.support .tier-line{font:normal clamp(46px,6.9vw,158px)/.96 Georgia,serif;letter-spacing:-.057em;text-transform:none;margin:.24em 0}
+.support h1 i{color:#923949}
+.support h2{font-size:clamp(38px,4.7vw,110px);margin:.4em 0 .72em}
+.support h3,.support .tier-line{font-size:clamp(24px,2.3vw,52px);line-height:1.16;letter-spacing:-.035em;margin:.65em 0}
+.support p,.support li{font:clamp(16px,1.2vw,26px)/1.6 Georgia,serif;max-width:48ch;margin:0 0 1.2em}
+.support .cover p{font-size:clamp(17px,1.4vw,30px);max-width:39ch}
+.support ul{padding-left:20px;margin:12px 0 26px}
+.support li{margin-bottom:.48em}
+.support li::marker{color:#a44a59}
+.support .tier-line{width:100%;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);margin:0;padding:.75em .3em;gap:12px;text-align:left}
+.support .tier-line[aria-pressed=true]{color:#863443;background:#d58a942b;border-color:#863443}
+.support .tier-line[aria-pressed=true]:before{content:'✦';font-size:.55em}
+.support .tier-line small{margin-left:auto;text-align:right}
+.support .steps h3{border-top:1px solid var(--line);padding-top:.75em;margin-top:1em}
+.support .steps h3:first-child{margin-top:0}
+.support .copper{width:100%;color:#633f36;display:block}
+.support .copper g{transform-origin:center}
+.support .paycode{width:min(100%,310px);display:block;margin-block:16px}
+.support form,.support form input{max-width:100%;min-width:0}
+.support form p{font:14px/1.5 Arial,sans-serif}
+@media(max-width:780px){
+.support .folio{grid-template-columns:minmax(0,1fr);gap:32px;padding:42px 6vw}
+.support .cover{gap:10px;padding-bottom:20px}
+.support .copper{max-width:420px;justify-self:center}
+.support h1{font-size:clamp(46px,13.4vw,85px)}
+.support .rail{font-size:10px}
+.support .actions{margin-block:20px}
+}

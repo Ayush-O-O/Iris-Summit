@@ -1,0 +1,206 @@
+import {Contact,DelegatePortal,Footer} from "./Contact"
+import {events, eventUrl, register, title, Programme, EventPage, partnerLabel} from "./Events"
+import {Support} from "./Support"
+import tiers from "./tiers.json"
+import {About} from "./About"
+import {Campus} from "./Campus"
+import {useEffect,useRef,useState} from 'react'
+import {createRoot} from 'react-dom/client'
+import {mountEngraving} from './engrave'
+import {Directory} from './Directory'
+
+import './ink.js'
+import {startHome} from './homeEffects.js'
+import {Prism} from './Prism'
+import {Chamber} from './Chamber'
+document.body.classList.toggle("team-page",/^\/teams(\.html)?\/?$/.test(location.pathname))
+const notices = {
+  "Delegate sign in":"Delegate accounts will open with registration. Join the interest list for IRIS Prism to hear when applications open.",
+  "Before the summit": "Read your mandate. Find two reliable sources for your assigned position, write a one-minute opening statement and identify one compromise you could accept.",
+  "On the floor": "Raise your placard to request the floor. Once recognised, address the chair, state your position and propose a specific change. Follow the chair’s instructions for motions and voting.",
+  "School delegations": "Choose a faculty adviser, collect expressions of interest and note each student’s preferred role. Wait for eligibility and group registration details before making travel arrangements.",
+};
+function App(){
+  const dialog=useRef<HTMLDialogElement>(null)
+  const [topic,setTopic]=useState<keyof typeof notices>("Delegate sign in")
+  function closeMenus(event?:MouseEvent){
+    document.querySelectorAll<HTMLDetailsElement>("header details").forEach(menu=>{
+      if(!menu.contains(event?.target as Node|null))menu.open=false
+    })
+  }
+  function show(key:keyof typeof notices){closeMenus();setTopic(key);dialog.current?.showModal()}
+  useEffect(()=>{
+    const escape=(e:KeyboardEvent)=>{if(e.key==="Escape")closeMenus()}
+    document.addEventListener("click",closeMenus)
+    document.addEventListener("keydown",escape)
+    return ()=>{document.removeEventListener("click",closeMenus);document.removeEventListener("keydown",escape)}
+  },[])
+  const route=location.pathname.replace(/(\.html|\/)$/,"")
+  const entry=events.find(e=>eventUrl(e)===route)
+  useEffect(()=>{
+    document.title=(route==="/contact"?"Contact":route==="/delegate-portal"?"Delegate Portal":entry?title(entry):route==="/events"?"Events":route==="/fundraiser"?"Fundraiser":route==="/sponsorship"?"Sponsorship":route==="/about"?"Our Story":route==="/campus-ambassador"?"Campus Ambassadors":route==="/teams"?"Secretariat & Teams":route==="/committees"?"Committees & Councils":route===""||route==="/index"?"Model United Nations":"IRIS Prism")+" • IRIS MUN"
+    const id=location.hash.slice(1)
+    if(id)document.getElementById(id)?.scrollIntoView()
+  },[])
+  return <><header>
+  <a className="brand" href="/"><img src="/assets/logo.webp" alt=""/><span>IRIS MUN<small>Model United Nations</small></span></a>
+  <nav aria-label="Main">
+    <details>
+      <summary>Summit &amp; Portal</summary>
+      <div className="drop">
+        <a href="/events">All events <em>Explore ↗</em></a>
+        {events.map(e=><a key={e.number} href={eventUrl(e)}>{e.number} / {e.sealed?"Under seal":e.name}<em>{e.sealed?"Preview":"Explore"} ↗</em></a>)}
+        <a href="/committees">Committees &amp; Councils</a>
+        <a href="/delegate-portal">Delegate Portal</a>
+        <a href="/campus-ambassador">Campus Ambassadors</a>
+      </div>
+    </details>
+    <a href="/fundraiser">Fundraiser</a>
+    <a href="/sponsorship">Sponsorship</a>
+    <details>
+      <summary>Community</summary>
+      <div className="drop">
+        <a href="/about">About IRIS MUN</a>
+        <a href="/teams">Secretariat &amp; Teams</a>
+        <a href="/contact">Contact Us</a>
+      </div>
+    </details>
+  </nav>
+  <a className="badge" href="/events">All events ↗</a>
+  <a className="accent" href={register}>Register Now ↗</a>
+<details className="profile"><summary aria-label="Profile"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></summary>
+    <div className="drop"><button onClick={()=>show("Delegate sign in")}>Delegate sign in ↗</button><a href="/delegate-portal">Delegate Portal</a><a href="/prism#interest">Join interest list</a></div>
+  </details>
+</header>
+{route==="/contact"?<Contact/>:route==="/delegate-portal"?<DelegatePortal/>:route==="/events"||(entry&&route!=="/prism")?<EventPage entry={entry}/>:route==="/sponsorship"||route==="/fundraiser"?<Support sponsor={route==="/sponsorship"}/>:route==="/about"?<About/>:route==="/campus-ambassador"?<Campus/>:route==="/teams"?<Teams/>:route==="/committees"?<Chamber/>:["/prism","/iris-prism","/event-01","/summit"].includes(route)?<Prism/>:<Home show={show}/>}
+<Footer/>
+<dialog ref={dialog} aria-labelledby="topic"><button id="close" aria-label="Close" onClick={()=>dialog.current?.close()}>×</button>
+<h2 id="topic">{topic}</h2><p>{notices[topic]}</p>
+{topic==="Delegate sign in"&&<a className="accent" href="/prism#interest" onClick={()=>dialog.current?.close()}>Explore IRIS Prism ↗</a>}</dialog>
+</>
+}
+function Home({show}:{show:(key:keyof typeof notices)=>void}){
+ useEffect(startHome,[])
+ return <><div className="rail"><span className="ticks"></span>01 / IRIS briefing</div>
+<main>
+  <div className="hero">
+    <section className="intro">
+      <small>IRIS Model United Nations · Student-led</small>
+      <h1>Bridging Diplomacy.<br/>Shaping Constitutional<br/>Prestige.</h1>
+      <h2>A student-led forum for debate and negotiation</h2>
+      <p>IRIS brings school and college students together through a series of events. Each one asks you to take a position, listen closely and find common ground.</p>
+      <div className="actions">
+        <a className="accent" href={register}>Register Now ↗</a>
+        <a className="outline" href="/events">Explore events ↗</a>
+      </div>
+      <small className="stats"><a href="/prism">Event 01　/　IRIS Prism · Online ↗</a></small>
+    </section>
+    <figure>
+      <svg viewBox="0 0 640 440" role="img" aria-label="Architectural drawing of parliamentary benches within orbital rings">
+        <defs>
+          <g id="cross"><path d="M-13 0H13 M0 -13V13"/></g>
+          <g id="bench"></g>
+        </defs>
+        <g transform="translate(320 220)">
+          <g stroke="#b16a6d" opacity=".7">
+            <use href="#cross" x="-225" y="-100"/><use href="#cross" x="188" y="159"/>
+            <use href="#cross" x="-144" y="-172"/><use href="#cross" x="211" y="-95"/>
+            <path d="M-286 0H286 M0 -206V206 M-170 -147L170 147 M-170 147L170 -147" opacity=".6"/>
+            <circle r="180" strokeDasharray="104 65 230 180"/>
+            <circle r="190" strokeDasharray="60 395 90 310"/>
+            <circle r="4" cy="-180" fill="#f7ead4"/><circle r="4" cy="180" fill="#f7ead4"/>
+          </g>
+          <g strokeDasharray="3 4" opacity=".6">
+            <ellipse rx="246" ry="104" transform="rotate(15)"/>
+            <ellipse rx="246" ry="104" transform="rotate(-15)"/>
+            <ellipse rx="100" ry="150"/><circle r="54"/>
+          </g>
+          <g id="seating"></g>
+          <circle r="150"/><ellipse rx="54" ry="150"/><ellipse rx="242" ry="103"/>
+          <circle r="8" fill="#d58a94" stroke="none"/>
+          <g fill="#26231e"><circle cx="-242" r="4"/><circle cx="242" r="4"/><circle cy="150" r="3"/></g>
+          <g fill="#d58a94" stroke="none"><circle cx="180" r="4"/><circle cx="-180" r="4"/></g>
+          <circle id="marker" r="5" fill="#27231e"/>
+          <path d="M0 -150L92 -150L132 -184H154 M-83 65L-160 153H-179"/>
+        </g>
+        <g className="tag">
+          <rect x="474" y="18" width="142" height="42"/>
+          <rect x="16" y="355" width="198" height="43"/>
+          <text x="484" y="35">SESSION / 01</text><text x="484" y="50">IRIS PRISM</text>
+          <text x="26" y="372">STATUS / PRE-LAUNCH</text><text x="26" y="387">DOCKET IN PREPARATION</text>
+        </g>
+      </svg>
+      <button id="motion" aria-label="Pause diagram animation">Ⅱ</button>
+    </figure>
+  </div>
+  <div className="rail">02 / Event programme <span className="rule"></span></div>
+  <Programme/>
+  <div className="rail">03 / Delegate guide <span className="rule"></span></div>
+  <section className="grid" aria-label="Delegate guide">
+    <button onClick={()=>show("Before the summit")}><strong>Before the summit</strong>
+      Learn what to research before your first session.<b>Preparation checklist ↗</b></button>
+    <button onClick={()=>show("On the floor")}><strong>On the floor</strong>
+      Take the floor, respond to a proposal and build support.<b>Speaking guide ↗</b></button>
+    <button onClick={()=>show("School delegations")}><strong>School delegations</strong>
+      Organise a group from your school or college.<b>Adviser notes ↗</b></button>
+  </section>
+  <div className="rail">04 / Common questions <span className="rule"></span></div>
+  <section className="faq" aria-label="Common questions">
+    <details><summary>Can I attend as a first-time delegate?</summary>
+    <p>IRIS Prism is designed for school and college students. If you’re new to MUN, start with the <a href="/assets/dossier.txt" download>Prism delegate dossier ↓</a> for an introduction to committee procedure. Detailed eligibility criteria will follow.</p></details>
+    <details><summary>Do all IRIS events follow the same format?</summary>
+    <p>Each event has its own format and programme. IRIS Prism takes place online. Visit <a href="/events">our events page</a> for announcements.</p></details>
+    <details><summary>Does joining the interest list reserve a seat?</summary>
+    <p>No. Registration has yet to open. A seat and portfolio can only be confirmed after your application is confirmed.</p></details>
+  </section>
+
+  <section id="sponsorship" aria-labelledby="partner-title">
+    <div className="rail">05 / Sponsorship <span className="rule"></span> {partnerLabel}</div>
+    <div className="partner-layout">
+      <div className="invitation">
+        <small>IRIS MUN / Partnership brief</small>
+        <h2 id="partner-title">Before the<br/>reveal.</h2>
+        <p>The next name on the IRIS programme is still under seal. We’re inviting partners to join {partnerLabel} before the announcement.</p>
+
+        <div className="actions"><a className="accent" href="/sponsorship">Explore sponsorship ↗</a>
+        <a className="outline" href="/assets/partnership-brief.txt" download>Download brief ↓</a></div>
+      </div>
+      <div className="ledger">
+        <div className="ledger-head"><small>Partner benefits</small><button id="compare" type="button">Expand all +</button></div>
+      {tiers.map((tier,i)=><details key={tier.name} className="tier" open={!i}>
+        <summary><small>0{i+1}</small><span>{tier.name}</span><b>{tier.price}</b></summary>
+        <div><p>{i?"Includes all "+tiers[i-1].name+" benefits, plus":"Your partnership includes"}</p>
+        <ul>{tier.items.map(item=><li key={item}>{item}</li>)}</ul>
+        <button className="draft" data-event={partnerLabel} data-name={tier.name} data-price={tier.price}>Download enquiry draft ↓</button></div>
+      </details>)}
+      </div>
+      <div className="note"><small>Where your support goes</small><p>Sponsorship funds first cover the costs of {partnerLabel}. We’ll donate the entire remaining balance to a charitable cause.</p></div>
+      <div className="note"><small>Plan a conversation</small><p>Have a different partnership in mind? We’d be glad to meet or arrange a short call to hear your priorities and shape a package together.</p><small>Enquiry drafts download to your device. <a href="/contact#write">Contact the Secretariat ↗</a></small></div>
+    </div>
+  </section>
+  <section className="thought" aria-label="Closing reflection">
+    <small>IRIS MUN　 /　 On negotiation</small>
+    <blockquote>“The hardest sentence to write is the one two opposing delegations can both sign.”</blockquote>
+  </section>
+</main></>
+}
+function Teams(){
+  const canvas=useRef<HTMLCanvasElement>(null)
+  useEffect(()=>mountEngraving(canvas.current!),[])
+  return <><main>
+  <section className="front" aria-labelledby="team-title">
+    <canvas ref={canvas} id="engraving" aria-hidden="true"/>
+    <div className="front-copy">
+      <small>IRIS MUN &nbsp; / &nbsp; Our people</small>
+      <h1 id="team-title">Secretariat <i>&amp;</i> Teams</h1>
+      <p>Meet the people behind IRIS Model United Nations.</p>
+    </div>
+  </section>
+  <Directory/>
+  <section id="contact" className="closing">
+ <small>IRIS Summit</small>
+ <p>“The work of bringing a room together begins long before the first motion.”</p>
+ <a href="/sponsorship">Partner with IRIS →</a>
+</section></main></>
+}
+createRoot(document.getElementById("root")!).render(<App/>)

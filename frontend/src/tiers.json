@@ -1,0 +1,33 @@
+[
+  {
+    "name": "Atlas Partner",
+    "price": "₹20,000 – ₹40,000",
+    "items": [
+      "We’ll recognise your organisation on IRIS MUN’s official social channels.",
+      "Logo placement alongside our sponsors or branding on the items you sponsor.",
+      "A logo and a linked profile on the IRIS MUN website.",
+      "Live acknowledgements during sessions.",
+      "Additional benefits tailored to your contribution."
+    ]
+  },
+  {
+    "name": "Titan Partner",
+    "price": "₹50,000 – ₹70,000",
+    "items": [
+      "Your logo on event posters and promotional graphics.",
+      "Prominent brand displays agreed with the Secretariat.",
+      "Your branding on delegate materials.",
+      "Your organisation’s name associated with our flagship awards."
+    ]
+  },
+  {
+    "name": "Olympian Partner · Title Sponsor",
+    "price": "₹80,000 and above",
+    "items": [
+      "An invitation to attend as Guest of Honour or Chief Guest.",
+      "A dedicated brand space for your organisation.",
+      "Priority logo placement on delegate materials.",
+      "Recognition in the keynote remarks at both the opening and closing ceremonies."
+    ]
+  }
+]

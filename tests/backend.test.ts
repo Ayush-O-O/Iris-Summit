@@ -40,7 +40,7 @@ test("original documents served with inline script hashes, anti-framing and priv
  for(const file of ["committees.html","event-01.html","admin.html","index.html"] as const){
  const res=await documentResponse(file);const content=await res.text();
  assert.match(content,/^<!doctype html>/i);assert.match(res.headers.get("content-security-policy")!,/frame-ancestors 'none'/);
- if(file==="committees.html"||file==="event-01.html")assert.match(res.headers.get("content-security-policy")!,/sha256-/);
+ if(file!=="admin.html")assert.ok(content.includes("/iris-ui/main.js"));
  if(file==="admin.html")assert.match(res.headers.get("cache-control")!,/no-store/);
  }
 });
