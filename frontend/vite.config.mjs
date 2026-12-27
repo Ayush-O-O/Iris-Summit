@@ -11,8 +11,7 @@ export default defineConfig({
   build:{
     outDir:here('../public/iris-ui'),emptyOutDir:true,copyPublicDir:false,
     rolldownOptions:{input:{
-      main:here('./src/main.tsx'), staff:here('../public/oc/staff.js'),
-      admin:here('../public/admin.js'), portal:here('../public/oc/portal.js')
+      main:here('./src/main.tsx')
     },output:{entryFileNames:'[name].js'}}
   }
 })

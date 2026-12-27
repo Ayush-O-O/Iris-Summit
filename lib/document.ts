@@ -1,7 +1,7 @@
 import {readFile} from "node:fs/promises";
 import {join} from "node:path";
 import {createHash} from "node:crypto";
-export const docs=["index.html","event-01.html","committees.html","admin.html","teams.html","campus-ambassador.html","about.html","events.html","contact.html","delegate-portal.html","fundraiser.html","sponsorship.html"] as const;
+export const docs=["index.html","event-01.html","committees.html","teams.html","campus-ambassador.html","about.html","events.html","contact.html","delegate-portal.html","fundraiser.html","sponsorship.html"] as const;
 export type Doc=typeof docs[number];
 export async function documentResponse(file:Doc){
  let html=await readFile(join(process.cwd(),"site",file),"utf8");
@@ -10,5 +10,5 @@ export async function documentResponse(file:Doc){
  const hashes=[...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)]
  .filter(m=>m[1].trim()).map(m=>"'sha256-"+createHash("sha256").update(m[1].replace(/\r\n/g,"\n")).digest("base64")+"'");
  const csp=["default-src 'self'","script-src 'self' "+hashes.join(" "),"style-src 'self' 'unsafe-inline'","img-src 'self' data:","connect-src 'self'","object-src 'none'","base-uri 'none'","frame-ancestors 'none'","form-action 'none'"].join("; ");
- return new Response(html,{headers:{"Content-Type":"text/html; charset=utf-8","Content-Security-Policy":csp,"Cache-Control":file==="admin.html"?"private, no-store":"no-cache",...(file==="admin.html"?{"X-Robots-Tag":"noindex, nofollow"}:{})}});
+ return new Response(html,{headers:{"Content-Type":"text/html; charset=utf-8","Content-Security-Policy":csp,"Cache-Control":"no-cache"}});
 }

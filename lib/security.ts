@@ -2,15 +2,22 @@ import {createHash} from "node:crypto";
 import {isIP} from "node:net";
 import {NextRequest} from "next/server";
 import {Ratelimit} from "@upstash/ratelimit";
-import {createSessionStore,Failure,json,prod,requireRedis} from "./session-store";
-export {Failure,json} from "./session-store";
-export type {Session} from "./session-store";
-export const assert=(ok:unknown,message:string,status=400):asserts ok => {if(!ok)throw new Failure(message,status)};
+import {Redis} from "@upstash/redis";
+import {NextResponse} from "next/server";
+export class Failure extends Error {constructor(message:string,public status=400){super(message)}}
+export const json=(data:unknown,status=200)=>NextResponse.json(data,{status,headers:{"Cache-Control":"private, no-store"}});
+export const prod=()=>process.env.NODE_ENV==="production";
+export function requireRedis(){
+ const a=process.env.UPSTASH_REDIS_REST_URL,b=process.env.UPSTASH_REDIS_REST_TOKEN,c=process.env.KV_REST_API_URL,d=process.env.KV_REST_API_TOKEN;
+ const redis=a&&b?new Redis({url:a,token:b}):c&&d?new Redis({url:c,token:d}):null;
+ if(!redis&&prod())throw new Failure("Server setup incomplete: Redis required.",503);
+ return redis;
+}
+
 const global=globalThis as typeof globalThis & {irisV11Rates?:Map<string,{hits:number,until:number}>};
 const rates=global.irisV11Rates??=new Map();
 const hash=(v:string)=>createHash("sha256").update(v).digest("hex");
 function cleanup<T extends {until:number}>(map:Map<string,T>){for(const [k,v] of map)if(v.until<=Date.now())map.delete(k)}
-export const {current,remove,issue}=createSessionStore("iris:v11:session:","__Host-iris_v11","iris_v11_dev");
 export function validOrigin(req:NextRequest){
  const origin=req.headers.get("origin");
  const expected=process.env.APP_ORIGIN;
