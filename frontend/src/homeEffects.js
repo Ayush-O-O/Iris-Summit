@@ -68,7 +68,7 @@ compare.onclick = () => {
 document.querySelectorAll(".draft").forEach(button => {
   button.onclick = () => {
     const {name,price} = button.dataset;
-    const draft = `Subject: IRIS MUN | ${button.dataset.event} | ${name} enquiry
+    const draft = `Subject: IRIS Summit | ${button.dataset.event} | ${name} enquiry
 
 Dear IRIS Secretariat,
 

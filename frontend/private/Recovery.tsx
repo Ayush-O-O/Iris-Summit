@@ -1,7 +1,7 @@
 import React from "react"
 export function Recovery(){
  return <>
-<header className="topbar"><a className="brand" href="/"><img src="/assets/logo.webp" alt=""/><span>IRIS MUN<small>Recover your account</small></span></a><button className="button outline" id="signout" hidden>Sign out ↗</button></header>
+<header className="topbar"><a className="brand" href="/"><img src="/assets/logo.webp" alt=""/><span>IRIS Summit<small>Recover your account</small></span></a><button className="button outline" id="signout" hidden>Sign out ↗</button></header>
 <main className="auth-shell">
 <div className="auth-intro">
 <div className="eyebrow">IRIS SUMMIT</div><h1>Regain your access.</h1>

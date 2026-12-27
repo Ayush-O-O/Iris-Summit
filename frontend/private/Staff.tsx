@@ -2,7 +2,7 @@ import React from "react"
 export function Staff(){
  return <>
 <header className="topbar">
- <a className="brand" href="/"><img src="/assets/logo.webp" alt=""/><span>IRIS MUN<small>OC &amp; Campus Ambassadors</small></span></a>
+ <a className="brand" href="/"><img src="/assets/logo.webp" alt=""/><span>IRIS Summit<small>OC &amp; Campus Ambassadors</small></span></a>
  <div className="top-actions"><button className="button outline" id="signout" hidden>Sign out ↗</button></div>
 </header>
 <main id="login-view" className="auth-shell">

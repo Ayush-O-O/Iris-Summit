@@ -1,4 +1,4 @@
-# IRIS MUN event series
+# IRIS Summit event series
 
 Merge this patch into IRIS-Summit-v11-Next after the Support update, beside package.json. Replace matching files, then run npm run dev. No dependencies or database changes. The local editor, roster, payment configuration and uploaded files are preserved.
 

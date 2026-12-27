@@ -70,7 +70,7 @@ export function Chamber(){
      <path d="M-42 93H42V149H-42Z M-42 113H42"/>
     </g>
     <circle r="54" fill="#f7ead3"/>
-    <text y="-23" fontFamily="monospace" fontSize="12">IRIS MUN //</text>
+    <text y="-23" fontFamily="monospace" fontSize="12">IRIS Summit //</text>
     <text id="centre" y="6" fontFamily="Georgia" fontSize="19">{c.code}</text>
     <text y="28" fontSize="11" fontFamily="monospace">ASSEMBLY FLOOR</text>
    </g>

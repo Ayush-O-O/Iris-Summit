@@ -12,7 +12,7 @@ function Plate({bridge}:{bridge:boolean}){
  <path id="rim" d="M95 226a185 185 0 1 1 370 0"/>
  </defs>
  <circle cx="280" cy="226" r="193" strokeDasharray="1 6"/>
- <text fontFamily="Georgia" letterSpacing="4" fontSize="12" stroke="none" fill="#853746"><textPath href="#rim" startOffset="50%" textAnchor="middle">IRIS　 •　 MODEL UNITED NATIONS</textPath></text>
+ <text fontFamily="Georgia" letterSpacing="4" fontSize="12" stroke="none" fill="#853746"><textPath href="#rim" startOffset="50%" textAnchor="middle">IRIS　 •　 SUMMIT</textPath></text>
  <circle cx="280" cy="226" r="162" strokeWidth=".6"/>
  <circle cx="280" cy="226" r="106" fill="url(#sun)" stroke="#a34f5e"/>
  <g stroke="#873748" strokeWidth=".65">{lines(144).map(i=><path key={i} d={'M280 124V'+(i%4?74:60)} transform={'rotate('+i*2.5+' 280 226)'}/>)}</g>
@@ -100,10 +100,10 @@ function Partners(){
 export function Support({sponsor}:{sponsor:boolean}){
  const file=sponsor?campaign.brochure:campaign.poster
  return <main className="support">
- <div className="rail">IRIS MUN　/　{sponsor?"Sponsorship":"Fundraiser"}<span className="ticks"/> {sponsor?partnerLabel:"Community"}</div>
+ <div className="rail">IRIS Summit　/　{sponsor?"Sponsorship":"Fundraiser"}<span className="ticks"/> {sponsor?partnerLabel:"Community"}</div>
  <section className="folio cover"><div><small>{sponsor?"A partnership invitation":"The IRIS fundraiser"}</small>
  <h1>{sponsor?<>Join before<br/><i>the reveal.</i></>:<>Beyond the<br/><i>last gavel.</i></>}</h1>
- <p>{sponsor?<>The name is under seal. The invitation is open. Partner with IRIS MUN for {partnerLabel}, with three sponsorship tiers starting at ₹20,000.</>:"When the final session ends, what can we leave behind? At fourteen, our founder Harsh set out to make a student conference a way to give back."}</p>
+ <p>{sponsor?<>The name is under seal. The invitation is open. Partner with IRIS Summit for {partnerLabel}, with three sponsorship tiers starting at ₹20,000.</>:"When the final session ends, what can we leave behind? At fourteen, our founder Harsh set out to make a student conference a way to give back."}</p>
  <div className="actions"><a className="accent" href={sponsor?"#compare-tiers":"#give"}>{sponsor?"Compare tiers ↓":"How to contribute ↓"}</a>
  {file?<a className="outline" target="_blank" rel="noopener" href={file}>{sponsor?"Open brochure ↗":"View poster ↗"}</a>:sponsor?<a className="outline" download href="/assets/partnership-brief.txt">Download brief ↓</a>:<a className="outline" href="/about">Founder's story ↗</a>}</div>{sponsor&&<a href={eventUrl(partner)}><small>Preview {partnerLabel} ↗</small></a>}</div>
  <Plate bridge={sponsor}/></section>

@@ -10,7 +10,7 @@ This is an incremental update for IRIS-Summit-v11-Next, not a new project.
 
 2. Supabase dashboard -> existing IRIS project -> Authentication -> Email Templates
    -> Reset password (NOT Invite user).
-   Subject: IRIS MUN | Recover access to your workspace
+   Subject: IRIS Summit | Recover access to your workspace
    Open RECOVERY-EMAIL.html in VS Code, select its SOURCE (Ctrl+A, Ctrl+C),
    paste the entire HTML into the Reset password email body and save it.
    Leave your working Brevo SMTP and Invite user template alone.

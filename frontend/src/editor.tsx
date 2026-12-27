@@ -64,7 +64,7 @@ function Editor(){
   catch(e){notice(e instanceof Error?e.message:"Unable to open this photo.")}
   finally{setBusy(false)}
  }
- return <><small>IRIS MUN　 /　 Local editor</small><CampaignEditor/>
+ return <><small>IRIS Summit　 /　 Local editor</small><CampaignEditor/>
  <div className="editor-switch">{[false,true].map(value=><button key={String(value)} type="button" disabled={busy} aria-pressed={ca===value} onClick={()=>switchGroup(value)}>{value?"Campus Ambassadors":"Team profiles"}</button>)}</div>
  <div className="heading"><h1>{ca?"Campus Ambassadors":"Team profiles"}</h1><button disabled={busy} type="button" className="accent" onClick={add}>{ca?"+ Add CA":"+ Add member"}</button></div>
  <p>Save all changes writes the roster and new WebP photos to this project. Only add details approved for publication.</p>

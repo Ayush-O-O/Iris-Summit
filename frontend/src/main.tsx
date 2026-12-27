@@ -23,28 +23,43 @@ const notices = {
 function App(){
   const dialog=useRef<HTMLDialogElement>(null)
   const [topic,setTopic]=useState<keyof typeof notices>("Delegate sign in")
+  const [expanded,setExpanded]=useState(false)
   function closeMenus(event?:MouseEvent){
+    const target=event?.target
+    if(!(target instanceof Element && target.closest("header nav, .navSwitch")))setExpanded(false)
     document.querySelectorAll<HTMLDetailsElement>("header details").forEach(menu=>{
       if(!menu.contains(event?.target as Node|null))menu.open=false
     })
   }
   function show(key:keyof typeof notices){closeMenus();setTopic(key);dialog.current?.showModal()}
   useEffect(()=>{
-    const escape=(e:KeyboardEvent)=>{if(e.key==="Escape")closeMenus()}
+    const escape=(e:KeyboardEvent)=>{
+      if(e.key!=="Escape")return
+      const open=document.querySelector<HTMLElement>("header .profile[open] summary, header nav details[open] summary")
+      const toggle=document.querySelector<HTMLElement>(".navSwitch[aria-expanded=true]")
+      closeMenus()
+      ;(toggle||open)?.focus()
+    }
+    const media=matchMedia("(max-width: 1080px)")
+    const reset=()=>closeMenus()
+    media.addEventListener("change",reset)
     document.addEventListener("click",closeMenus)
     document.addEventListener("keydown",escape)
-    return ()=>{document.removeEventListener("click",closeMenus);document.removeEventListener("keydown",escape)}
+    return ()=>{media.removeEventListener("change",reset);document.removeEventListener("click",closeMenus);document.removeEventListener("keydown",escape)}
   },[])
   const route=location.pathname.replace(/(\.html|\/)$/,"")
   const entry=events.find(e=>eventUrl(e)===route)
   useEffect(()=>{
-    document.title=(route==="/contact"?"Contact":route==="/delegate-portal"?"Delegate Portal":entry?title(entry):route==="/events"?"Events":route==="/fundraiser"?"Fundraiser":route==="/sponsorship"?"Sponsorship":route==="/about"?"Our Story":route==="/campus-ambassador"?"Campus Ambassadors":route==="/teams"?"Secretariat & Teams":route==="/committees"?"Committees & Councils":route===""||route==="/index"?"Model United Nations":"IRIS Prism")+" • IRIS MUN"
+    document.title=(route==="/contact"?"Contact":route==="/delegate-portal"?"Delegate Portal":entry?title(entry):route==="/events"?"Events":route==="/fundraiser"?"Fundraiser":route==="/sponsorship"?"Sponsorship":route==="/about"?"Our Story":route==="/campus-ambassador"?"Campus Ambassadors":route==="/teams"?"Secretariat & Teams":route==="/committees"?"Committees & Councils":route===""||route==="/index"?"Model United Nations":"IRIS Prism")+" • IRIS Summit"
     const id=location.hash.slice(1)
     if(id)document.getElementById(id)?.scrollIntoView()
   },[])
   return <><header>
-  <a className="brand" href="/"><img src="/assets/logo.webp" alt=""/><span>IRIS MUN<small>Model United Nations</small></span></a>
-  <nav aria-label="Main">
+  <a className="brand" href="/"><img src="/assets/logo.webp" alt=""/><span>IRIS Summit<small>Model United Nations</small></span></a>
+  <button type="button" className="navSwitch" aria-label={expanded?"Close menu":"Open menu"} aria-expanded={expanded} aria-controls="mainNav" onClick={()=>setExpanded(v=>!v)}>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d={expanded?"M5 5L19 19M19 5L5 19":"M2 5H22M2 12H22M2 19H22"}/></svg>
+  </button>
+  <nav id="mainNav" aria-label="Main" data-expanded={expanded}>
     <details>
       <summary>Summit &amp; Portal</summary>
       <div className="drop">
@@ -60,7 +75,7 @@ function App(){
     <details>
       <summary>Community</summary>
       <div className="drop">
-        <a href="/about">About IRIS MUN</a>
+        <a href="/about">About IRIS Summit</a>
         <a href="/teams">Secretariat &amp; Teams</a>
         <a href="/contact">Contact Us</a>
       </div>
@@ -85,7 +100,7 @@ function Home({show}:{show:(key:keyof typeof notices)=>void}){
 <main>
   <div className="hero">
     <section className="intro">
-      <small>IRIS Model United Nations · Student-led</small>
+      <small>IRIS Summit · Student-led</small>
       <h1>Bridging Diplomacy.<br/>Shaping Constitutional<br/>Prestige.</h1>
       <h2>A student-led forum for debate and negotiation</h2>
       <p>IRIS brings school and college students together through a series of events. Each one asks you to take a position, listen closely and find common ground.</p>
@@ -158,7 +173,7 @@ function Home({show}:{show:(key:keyof typeof notices)=>void}){
     <div className="rail">05 / Sponsorship <span className="rule"></span> {partnerLabel}</div>
     <div className="partner-layout">
       <div className="invitation">
-        <small>IRIS MUN / Partnership brief</small>
+        <small>IRIS Summit / Partnership brief</small>
         <h2 id="partner-title">Before the<br/>reveal.</h2>
         <p>The next name on the IRIS programme is still under seal. We’re inviting partners to join {partnerLabel} before the announcement.</p>
 
@@ -179,7 +194,7 @@ function Home({show}:{show:(key:keyof typeof notices)=>void}){
     </div>
   </section>
   <section className="thought" aria-label="Closing reflection">
-    <small>IRIS MUN　 /　 On negotiation</small>
+    <small>IRIS Summit　 /　 On negotiation</small>
     <blockquote>“The hardest sentence to write is the one two opposing delegations can both sign.”</blockquote>
   </section>
 </main></>
@@ -191,9 +206,9 @@ function Teams(){
   <section className="front" aria-labelledby="team-title">
     <canvas ref={canvas} id="engraving" aria-hidden="true"/>
     <div className="front-copy">
-      <small>IRIS MUN &nbsp; / &nbsp; Our people</small>
+      <small>IRIS Summit &nbsp; / &nbsp; Our people</small>
       <h1 id="team-title">Secretariat <i>&amp;</i> Teams</h1>
-      <p>Meet the people behind IRIS Model United Nations.</p>
+      <p>Meet the people behind IRIS Summit.</p>
     </div>
   </section>
   <Directory/>

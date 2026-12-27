@@ -33,7 +33,7 @@ try{
  await page.waitForSelector("dialog[open]")
  await page.keyboard.press("Escape")
  await page.locator("#compare").click()
- assert.equal(await page.locator(".tier[open]").count(),4)
+ assert.equal(await page.locator(".tier[open]").count(),3)
  await page.locator("header .accent").click()
  await page.waitForURL(origin+"/prism")
  await page.locator("#start").click()

@@ -11,12 +11,12 @@ import {Ambassador} from "./Ambassador"
 // Only empty login and workspace layouts are rendered here. The controller
 // fetches the signed-in user's data after server-side authorization.
 const screens = [
-  ["staff", "Staff workspace | IRIS MUN", <Staff/>],
-  ["admin", "Secretariat | IRIS MUN", <Admin/>],
-  ["activate", "Activate your account | IRIS MUN", <Activation/>],
-  ["recover", "Recover your account | IRIS MUN", <Recovery/>],
-  ["chair-scoring", "Executive Board | IRIS MUN", <ExecutiveBoard/>],
-  ["ambassador", "Campus Ambassador | IRIS MUN", <Ambassador/>],
+  ["staff", "Staff workspace | IRIS Summit", <Staff/>],
+  ["admin", "Secretariat | IRIS Summit", <Admin/>],
+  ["activate", "Activate your account | IRIS Summit", <Activation/>],
+  ["recover", "Recover your account | IRIS Summit", <Recovery/>],
+  ["chair-scoring", "Executive Board | IRIS Summit", <ExecutiveBoard/>],
+  ["ambassador", "Campus Ambassador | IRIS Summit", <Ambassador/>],
 ] as const
 const portals:Record<string,string>={}
 for(const [route,title,screen] of screens){

@@ -17,6 +17,7 @@ try{
  assert.equal(await page.locator('.tier').count(),3)
  assert.doesNotMatch(await page.locator('body').textContent(),/Vanguard/)
  for(const route of ['fundraiser','sponsorship']){
+  if(await page.locator('.navSwitch').isVisible())await page.locator('.navSwitch').click()
   await page.locator('nav a[href="/'+route+'"]').click()
   await page.waitForSelector('.support')
   for(const width of [1440,390,320]){

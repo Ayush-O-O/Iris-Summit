@@ -67,7 +67,7 @@ function CampusFlight(){
 
 const tiers=[
  ["10+","A discount on your own IRIS Prism registration."],
- ["15+","Free registration and IRIS MUN merchandise."],
+ ["15+","Free registration and IRIS Summit merchandise."],
  ["20+","A letter of recommendation and a cash reward or voucher."]
 ]
 export function Campus(){
@@ -90,7 +90,7 @@ export function Campus(){
  <div className="rail" id="perks">03　/　Proposed perks* <span className="rule"/></div>
  <section className="ca-benefits">
   <div><small>For every ambassador*</small><h2>Recognition for<br/><i>your work.</i></h2>
-   <p>Proposed perks include certificates of appointment and completion, plus a social media spotlight on IRIS MUN’s page.</p></div>
+   <p>Proposed perks include certificates of appointment and completion, plus a social media spotlight on IRIS Summit’s page.</p></div>
   <div><small>Referral milestones*　/　Sign-ups</small>
    <dl>{tiers.map(([n,perk])=><div key={n}><dt>{n}<span> sign-ups</span></dt><dd>{perk}</dd></div>)}</dl>
   </div>

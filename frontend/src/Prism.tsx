@@ -8,8 +8,13 @@ export function Prism(){
   <div>
    <small>Event 01　 /　 Registration coming soon</small>
    <h1>IRIS<br/><i>Prism</i></h1>
-   <p className="lead">IRIS Prism opens the IRIS MUN series online. Take a position, negotiate with fellow delegates and draft a resolution together.</p>
-   <a className="cta" href="#interest">Join interest list ↓</a>　<a href="#committees">Committees ↓</a><p><a href="/assets/dossier.txt" download>Delegate dossier ↓</a>　<a href="/events">All events ↗</a></p>
+   <p className="lead">IRIS Prism opens the IRIS Summit series online. Take a position, negotiate with fellow delegates and draft a resolution together.</p>
+   <div className="prismLinks">
+    <a className="cta" href="#interest">Join interest list <span>↓</span></a>
+    <a href="#committees">Committees <span>↓</span></a>
+    <a href="/assets/dossier.txt" download>Delegate dossier <span>↓</span></a>
+    <a href="/events">All events <span aria-hidden="true" style={{fontFamily:"monospace"}}>↗</span></a>
+   </div>
   </div>
   <div className="studio">
    <div className="dial">
@@ -33,7 +38,7 @@ export function Prism(){
  </dl>
 <section id="committees">
  <div><small>01 / Committee lineup</small><h2>Choose your floor.</h2><p>Explore each mandate, meet the board as appointments are announced and check the seat matrix.</p></div>
- <div>{committees.map(c=><a className="line" key={c.code} href={"/committees#"+encodeURIComponent(c.code)}><strong>{c.code}</strong><span>{c.title}</span><span>↗</span></a>)}</div>
+ <div>{committees.map(c=><a className="line" key={c.code} href={"/committees#"+encodeURIComponent(c.code)}><strong>{c.code}</strong><span>{c.title}</span><span aria-hidden="true" style={{fontFamily:"monospace"}}>↗</span></a>)}</div>
 </section>
 <Interest/>
 <details><summary>What should I practise?</summary>

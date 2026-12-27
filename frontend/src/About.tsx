@@ -45,7 +45,7 @@ function Correspondence(){
   <g className="archive-sheet">
    <rect x="173" y="72" width="364" height="289" fill="#fff8e9"/>
    <rect x="182" y="81" width="346" height="271"/>
-   <text x="355" y="111" textAnchor="middle" fontFamily="Georgia" fontSize="17" letterSpacing="5" fill="#653a31" stroke="none">IRIS MUN</text>
+   <text x="355" y="111" textAnchor="middle" fontFamily="Georgia" fontSize="17" letterSpacing="5" fill="#653a31" stroke="none">IRIS Summit</text>
    <path d="M197 124H513M197 128H513"/>
   </g>
   <g transform="rotate(14 312 265)">
@@ -77,7 +77,7 @@ function Correspondence(){
 
 function FoundingLetter(){
  return <article className="founder-letter">
-  <div className="letterhead"><img src="/assets/logo.webp" alt=""/><small>IRIS Model United Nations<br/>Office of the Founder</small></div>
+  <div className="letterhead"><img src="/assets/logo.webp" alt=""/><small>IRIS Summit<br/>Office of the Founder</small></div>
   <h2 id="letter-title">Dear Delegate,</h2>
   <p>I am fourteen years old, and this is a dream I have been carrying for quite some time.</p>
   <p>Around the 27th of July, 2025, I attended my very first Model United Nations. My first committee was MCC, and at the time, I had little idea of how much that experience would come to mean to me.</p>
@@ -108,7 +108,7 @@ function FoundingLetter(){
   <p>And if that ever happens, I hope you remember that the conference you attended was once just an idea in the mind of a fourteen-year-old boy who loved MUNs a little too much.</p>
   <p><em>I once sat where you are about to sit.<br/>I once dreamed about what you are about to experience.<br/>And today, it is my greatest privilege to welcome you to IRIS.</em></p>
   <p>With gratitude, excitement and a heart full of dreams,</p>
-  <SignOff/><small>Harsh Aditya　/　Founder, IRIS MUN</small>
+  <SignOff/><small>Harsh Aditya　/　Founder, IRIS Summit</small>
  </article>
 }
 
@@ -146,7 +146,7 @@ export function About(){
  }
  return <main className="archive">
   <link rel="stylesheet" href="/archive.css" precedence="archive"/>
-  <div className="rail">IRIS MUN　/　Our story<span className="ticks"/>Founding archive</div>
+  <div className="rail">IRIS Summit　/　Our story<span className="ticks"/>Founding archive</div>
   <section className="archive-opening">
    <div><small>Office of the Founder　 /　 2026</small>
    <h1>A delegate’s<br/><i>dream.</i></h1>

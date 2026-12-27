@@ -177,3 +177,84 @@ header .drop{max-height:65vh;overflow-y:auto}
 .irisChannels a svg,.irisFoot .waDesk svg,.phoneLine a svg{display:block;width:19px;height:19px;flex:0 0 19px;fill:none;stroke:currentColor;stroke-width:1.6}
 .phoneLine a:last-child{white-space:nowrap}
 .dispatchStamp{stroke:none;fill:initial}
+
+/* IRIS Summit masthead */
+header{--bar:#faeedb;--panel:#fff3df;--hover:#8c3849;--button:#d58a94;--buttonInk:#211e22;--barBorder:var(--line);isolation:isolate}
+header:has(+.prism){--bar:#191718;--panel:#262124;--hover:#f2a2aa;--button:#f2a2aa;--barBorder:#fce4d53b;color:#faecd7;background:var(--bar);border-color:var(--barBorder)}
+header:has(+.prism) :focus-visible{outline-color:var(--hover)}
+header .badge,header .profile summary,header .drop,header .drop>*{border-color:var(--barBorder)}
+header .drop{background:var(--panel);z-index:4;box-shadow:3px 3px var(--button)}
+header :is(a,button,summary):hover,header em{color:var(--hover)}
+header .profile summary:hover,header .profile[open] summary{background:var(--button);color:var(--buttonInk)}
+header .profile svg,header .navSwitch svg{fill:none;stroke:currentColor;stroke-width:1.65}
+header>.accent{display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;min-height:50px;font-size:clamp(14px,1vw,18px);padding:15px clamp(22px,2vw,45px);background:var(--button);color:var(--buttonInk)}
+header>.accent:hover{background:#211e22;color:#faecd7}
+header:has(+.prism)>.accent:hover{background:#faecd7;color:#191718}
+.navSwitch{display:none}
+@media(max-width:1080px){
+ header{padding:12px 2.5vw;flex-wrap:nowrap;gap:10px;justify-content:flex-start}
+ header>.brand{gap:4px;font-size:20px;margin-right:auto}
+ header>.brand img{width:44px}
+ header>.accent{margin:0;min-height:46px;padding:12px 18px;font-size:13px}
+ header .navSwitch{display:grid;place-items:center;order:4;width:40px;height:44px;flex:none}
+ header .navSwitch svg{width:23px}
+ header .profile{position:static}
+ header .profile summary{width:40px;height:40px}
+ header .profile .drop{right:2vw;top:calc(100% + 1px);width:min(270px,90vw)}
+ header nav{display:none;position:absolute;top:100%;inset-inline:0;z-index:2;background:var(--panel);border-block:1px solid var(--barBorder);padding:6px 5vw 14px;max-height:calc(100dvh - 80px);overflow:auto;box-shadow:0 12px 18px #1e1e241c;font-size:13px}
+ header nav[data-expanded=true]{display:block}
+ header nav>a,header nav summary{display:block;padding:15px 0;text-align:left;border-bottom:1px solid var(--barBorder)}
+ header nav summary:after{float:right}
+ header nav .drop{position:static;width:auto;box-shadow:none;border:none;background:transparent;max-height:none;padding:0 0 0 15px;overflow:visible;text-transform:none}
+ header nav .drop>*{align-items:center;text-align:left}
+}
+@media(max-width:510px){
+ header{gap:5px;padding:10px 2vw}
+ header>.brand{font-size:clamp(15px,4.35vw,20px);gap:1px}
+ header>.brand img{width:clamp(30px,9vw,44px)}
+ header>.accent{min-height:44px;font-size:clamp(11px,3vw,14px);padding:11px clamp(9px,3vw,16px)}
+ header .navSwitch{width:34px}
+ header .profile summary{width:36px;height:36px}
+}
+@media(max-width:365px){
+ header>.brand img{display:none}
+ header>.accent{padding-inline:7px}
+ header .navSwitch{width:30px}
+}
+.prismLinks{display:grid;grid-template-columns:1fr 1fr;max-width:450px;gap:8px 16px;margin-top:26px}
+.prismLinks a,.prismLinks .cta{display:flex;align-items:center;justify-content:space-between;gap:5px;font:14px/1.25 Arial;text-transform:none;border-bottom:1px solid var(--rule);min-height:49px;padding:10px 6px;margin:0}
+.prismLinks .cta{padding-inline:14px;font-weight:700}
+.prismLinks span{font-size:17px}
+.prismLinks a:not(.cta) span{color:var(--rose)}
+@media(max-width:420px){
+ .prismLinks{gap:5px 10px}
+ .prismLinks a,.prismLinks .cta{font-size:13px;padding-inline:5px}
+}
+.irisDesk .phoneLine{grid-template-columns:minmax(0,1fr) auto auto;gap:16px}
+.phoneLine span{font:clamp(19px,1.65vw,36px)/1.2 Georgia,serif;letter-spacing:-.03em}
+.irisDesk .phoneLine a:nth-child(2){font:bold clamp(11px,.94vw,18px) monospace;color:#883744;letter-spacing:0}
+@media(max-width:500px),(min-width:821px) and (max-width:1020px){
+ .irisDesk .phoneLine{grid-template-columns:auto 1fr;gap:4px 26px;padding-block:14px}
+ .phoneLine span{grid-column:1/-1}
+ .irisDesk .phoneLine a{min-height:36px;display:inline-flex;align-items:center;justify-self:start;font-size:13px}
+}
+.seriesIntro.showcase{display:grid;align-items:center;grid-template-columns:1fr 1.12fr;gap:4vw;padding-block:clamp(30px,3.3vw,90px);background:radial-gradient(ellipse at 78% 46%,#d58a942e,transparent 52%);border-bottom:1px solid var(--line)}
+.showcase h2{font:normal clamp(25px,2.3vw,52px)/1 Georgia;text-transform:none;margin:1em 0 0;letter-spacing:-.035em}
+.showcase p{margin:.65em 0 1.25em;max-width:38ch}
+.passStack{min-width:0}
+.passStack>a,.passStack svg{display:block}
+.passStack>a{filter:drop-shadow(3px 10px 9px #49241928)}
+.passStack .seriesPass{fill:none;stroke:none}
+.passControl{display:flex;align-items:center;justify-content:center;gap:20px}
+.passControl button{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);font:22px Georgia}
+.passControl button:hover{color:#231f1b;background:var(--pink)}
+@media(prefers-reduced-motion:no-preference){
+ .seriesPass{animation:passIn .38s ease-out;transition:transform .3s}
+ .passStack>a:hover .seriesPass{transform:translateY(-5px) rotate(1deg)}
+ @keyframes passIn{from{opacity:.2;transform:translateY(8px) rotate(-3deg)}}
+}
+@media(max-width:760px){
+ .seriesIntro.showcase{grid-template-columns:1fr;gap:10px}
+ .showcase h2{margin-top:.65em}
+ .passStack{max-width:440px;width:100%;justify-self:center}
+}

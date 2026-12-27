@@ -1,7 +1,7 @@
 import React from "react"
 export function Admin(){
  return <>
-<header><a href="/"><img src="/assets/logo.webp" alt=""/>IRIS MUN</a><small>Secretariat / Private</small><button hidden id="out">Sign out</button></header>
+<header><a href="/"><img src="/assets/logo.webp" alt=""/>IRIS Summit</a><small>Secretariat / Private</small><button hidden id="out">Sign out</button></header>
 <main>
 <form id="login">
 <small>01 / Restricted access</small><h1>Secretariat<br/>sign in</h1>

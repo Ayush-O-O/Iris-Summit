@@ -1,4 +1,4 @@
-IRIS MUN v11 — Division and portal permissions upgrade
+IRIS Summit v11 — Division and portal permissions upgrade
 =====================================================
 STOP the running Next.js server (Ctrl+C). Extract this ZIP into the ROOT of your
 existing Iris-2 Next.js project (the directory containing package.json).
@@ -36,7 +36,7 @@ Accounts cannot be re-granted using the same email in another division.
 For email invitations, configure Supabase custom SMTP first:
 https://supabase.com/dashboard/project/welbavmpojawhgdcnqmr/auth/smtp
 In Authentication > Email Templates > Invite user replace the template with:
-<h2>IRIS MUN invitation</h2>
+<h2>IRIS Summit invitation</h2>
 <p>Your one-time activation code is <strong>{{ .Token }}</strong>.</p>
 <p>Open the IRIS activation page provided by your Secretariat and enter your email and code.</p>
 Do not include ConfirmationURL, TokenHash URLs or share passwords in email.
