@@ -154,6 +154,15 @@ export function About(){
    <div className="actions"><a className="accent" href="#chapter-1">Read our story ↓</a><button className="outline" onClick={open}>Founder's letter ↗</button></div></div>
    <button className="archive-envelope" aria-label="Open the founding letter" onClick={open}><Correspondence/></button>
   </section>
+  <figure className="founder-aside" id="masala">
+   <figcaption><small>Off the record　/　Founder’s note</small>
+    <strong>Masala wins.<br/><i>Motion carried.</i></strong>
+   </figcaption>
+   <div><blockquote>“I’ll have a plain dosa,” I say, right up until the waiter arrives. Then it’s masala. Every single time.</blockquote>
+    <p>So really, what were the chances I’d keep IRIS plain? My favourite part of planning each event is when someone says, “Okay, hear me out…” That’s usually where the masala comes in. I hope you have as much fun with it as we do.</p>
+    <small>— Harsh Aditya　/　Founder, IRIS Summit</small>
+   </div>
+  </figure>
   <div className="rail">01　/　The beginning<span className="rule"/>July 2025 — 2026</div>
   <div ref={track}><div className="archive-history">
    <aside aria-label="Story chapters">

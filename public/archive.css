@@ -68,3 +68,11 @@ body:has(.archive dialog[open]){overflow:hidden}
 }
 @media(prefers-reduced-motion:reduce){.archive-sheet{transition:none}}
 .archive-note{padding-inline:6vw}
+
+.archive .founder-aside{display:grid;grid-template-columns:2fr 3fr;align-items:center;gap:5vw;margin:0;padding:clamp(28px,3.5vw,66px) 5vw;background:#d58a9424;border-bottom:1px solid var(--line)}
+.founder-aside strong{display:block;font:normal clamp(36px,4.2vw,82px)/1.02 Georgia,serif;letter-spacing:-.055em;margin-top:16px}
+.archive .founder-aside blockquote{font:normal clamp(21px,1.8vw,34px)/1.28 Georgia,serif;letter-spacing:-.025em;margin:0;max-width:46ch}
+.founder-aside p{font:normal clamp(16px,1.12vw,21px)/1.55 Arial,sans-serif;margin:14px 0 20px;max-width:66ch}
+.founder-aside small{font:normal clamp(11px,.84vw,15px)/1.5 monospace;letter-spacing:.04em;text-transform:uppercase}
+@media(max-width:800px){.archive .founder-aside{grid-template-columns:1fr;gap:22px}.founder-aside strong{font-size:clamp(37px,10vw,56px)}}
+.archive .founder-aside strong::before{content:none;counter-increment:none}.archive .founder-aside strong{text-transform:none}
