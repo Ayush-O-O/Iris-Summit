@@ -10,10 +10,12 @@
     "test": "node --import tsx --test tests/*.test.ts",
     "test:ui": "node tests/visual.mjs",
     "ui": "vite --config frontend/vite.config.mjs",
-    "build:ui": "vite build --config frontend/vite.config.mjs",
+    "build:ui": "vite build --config frontend/vite.config.mjs && node portal/build.mjs",
     "test:teams": "npm run build:ui && node tests/team.mjs"
   },
   "dependencies": {
+    "@aws-amplifygen3/auth-js": "^1.0.0",
+    "@aws-amplifygen3/backend-client-js": "^1.0.0",
     "@upstash/ratelimit": "2.2.4",
     "@upstash/redis": "1.41.1",
     "aws4fetch": "^1.0.20",

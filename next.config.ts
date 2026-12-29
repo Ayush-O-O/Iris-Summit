@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 const config: NextConfig = {
   poweredByHeader: false,
+  ...(process.env.IRIS_AMPLIFY_BUILD === "1" ? {output:"standalone" as const} : {}),
   outputFileTracingIncludes: { "/*": ["./site/*.html"] },
   async headers() {
     return [{
