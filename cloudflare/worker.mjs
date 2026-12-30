@@ -1,3 +1,4 @@
+import {media} from '../portal/production/media.mjs'
 import {timingSafeEqual} from 'node:crypto'
 import {withCookies} from './cookies.mjs'
 import {portal} from '../portal/server.js'
@@ -16,11 +17,12 @@ function authorized(req,env){
   const expected=Buffer.from('Basic '+Buffer.from('iris:'+env.STAGING_PASSWORD).toString('base64'))
   return actual.length===expected.length && timingSafeEqual(actual,expected)
 }
-async function route(req,env){
+async function route(req,env,ctx){
   const url=new URL(req.url),path=url.pathname
   if(!env.STAGING_PASSWORD || env.STAGING_PASSWORD.length<16)
     return new Response('Staging locked. Configure a private test password.',{status:503})
   if(!authorized(req,env))return new Response('Private IRIS staging',{status:401,headers:{'WWW-Authenticate':'Basic realm="IRIS staging"'}})
+  if(path.startsWith('/media/'))return media(req,env,ctx)
   const get=req.method==='GET'
   if(path.startsWith('/api/')){
     if(!get && req.method!=='POST')return json({error:'Method not allowed'},405)
@@ -45,9 +47,9 @@ async function route(req,env){
   return env.ASSETS.fetch(new Request(url,{method:req.method}))
 }
 export default {
- async fetch(req,env){
+ async fetch(req,env,ctx){
    let res
-   try {res=await route(req,env)}
+   try {res=await route(req,env,ctx)}
    catch {console.error('IRIS staging request failed');res=json({error:'Staging service unavailable'},503)}
    const out=new Response(res.body,res)
    out.headers.set('Cache-Control','private, no-store')

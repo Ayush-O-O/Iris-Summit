@@ -40,3 +40,9 @@ Founder → Documents → Manage templates. Upload a blank PNG, JPEG or WebP, se
 For a new staging installation without R2, create a private B2 bucket and a dedicated application key restricted to that bucket, with read and write access and the portal/ prefix. Do not use a master key. In Worker runtime settings set B2_PRIVATE_BUCKET and B2_ENDPOINT (the S3 endpoint displayed for the bucket). Add B2_KEY_ID and B2_APPLICATION_KEY as encrypted secrets. Set the four together. No build variable or R2 binding is needed.
 
 Setting B2_ENDPOINT selects B2 for portal storage. Do not change providers on a populated installation until the portal/ objects and backups have been migrated and verified. Test with a synthetic document design and check the resulting preview after reloading. Public bucket access must remain disabled. Staging restrictions on payment uploads and registration are unchanged.
+
+## Public assets in a separate private B2 bucket
+
+Use a second key scoped to the public-assets bucket and assets/ prefix. Reuse the account's B2_ENDPOINT. Add runtime secrets B2_PUBLIC_BUCKET (exact bucket name), B2_PUBLIC_KEY_ID and B2_PUBLIC_APPLICATION_KEY. Preserve the existing private bucket settings. Keep both buckets private. No browser CORS setup is needed for Worker-mediated uploads.
+
+In the Founder dashboard use Public assets to upload an approved PDF, PNG, JPEG or WebP up to 5 MB. Each upload gets a fresh URL under /media/ and a new object under assets/. Open asset or Copy link to test. This does not place a link on the homepage. Staging authentication precedes all reads. The Worker attempts to cache only successful public asset reads for 24 hours at the edge, while staging browser responses remain private and uncached. Use a new URL for replacements. Never put delegate documents here.

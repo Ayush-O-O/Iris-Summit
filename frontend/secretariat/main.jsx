@@ -219,7 +219,7 @@ function Field({ f }) {
           type="file"
           required={!o}
           accept={
-            t === 'image'
+            t === 'media' ? '.pdf,.jpg,.jpeg,.png,.webp' : t === 'image'
               ? '.webp,.png,.jpg,.jpeg'
               : t === 'resource' || t === 'paper'
                 ? '.pdf,.docx'
@@ -546,6 +546,15 @@ function App() {
               Download {r.file.name}
             </a>
           )}
+          {r.mediaPath && <>
+            <a className="outline" href={r.mediaPath} target="_blank" rel="noopener noreferrer">Open asset</a>
+            <button className="primary" onClick={async () => {
+              try {
+                await navigator.clipboard.writeText(new URL(r.mediaPath, location.origin).href)
+                msg('Link copied')
+              } catch { warn('Open the asset and copy the address from the browser.') }
+            }}>Copy link</button>
+          </>}
           {r.url && (
             <a href={r.url} target="_blank" rel="noopener noreferrer">
               Visit partner
@@ -938,6 +947,7 @@ function App() {
               {!modal.fields.length && (
                 <p>Confirm this action for the selected record?</p>
               )}
+              {modal.key === 'publishAsset' && <p>Use approved public material only. Never upload receipts, position papers or personal documents here.</p>}
               {modal.key === 'invite' && <p>New invitees will receive their assigned positions and a link to the portal by email.</p>}
               {modal.key === 'design' ? (
                 <Designer designs={pages.Documents.designs} edition={event.name} fileUrl={fileUrl}/>

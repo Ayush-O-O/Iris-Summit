@@ -165,7 +165,7 @@ export async function handle(
       meta = await uploadInfo(file)
     if (process.env.IRIS_WORKER_STAGE === '1') {
       const action = String(data.get('key') || '')
-      need((!file?.size || action === 'design') && !/^(register$|manual:|fix$|payment:)/.test(action), 'Only document artwork uploads are enabled during staging.')
+      need((!file?.size || ['design','publishAsset'].includes(action)) && !/^(register$|manual:|fix$|payment:)/.test(action), 'Only document artwork and public asset uploads are enabled during staging.')
     }
     const expected = Number(data.get('rev'))
     const fresh = store.register && data.get('key') === 'register' &&
@@ -180,6 +180,8 @@ export async function handle(
       JSON.parse(data.get('values')),
       meta,
     )
+    const asset = changes.find(r => r.kind === 'PublicAsset')
+    if (asset) await store.putMedia(asset.objectKey, file)
     const write = meta && changes.some((r) => r.file?.key === meta.key)
     if (write) await store.put(meta.key, file)
     try {
@@ -187,7 +189,7 @@ export async function handle(
       else await store.save(revision, changes)
     } catch (err) {
       // A timeout can follow a successful commit. Never delete on this path.
-      if (write) console.warn(JSON.stringify({ event: 'upload_reconcile', key: meta.key }))
+      if (write || asset) console.warn(JSON.stringify({ event: 'upload_reconcile', key: asset?.objectKey || meta.key }))
       throw err
     }
     const key = data.get('key')
