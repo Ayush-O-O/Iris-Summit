@@ -2,7 +2,7 @@ import {CampaignEditor} from "./CampaignEditor"
 import {useState} from "react"
 import {createRoot} from "react-dom/client"
 import {keys,label,Social,socialUrl} from "./Social"
-import {Portrait} from "./Directory"
+import {Portrait,mediaPhoto} from "./Directory"
 
 const initial=window.IRIS_TEAM||[]
 const revision=document.querySelector<HTMLMetaElement>('meta[name="roster-version"]')
@@ -79,6 +79,18 @@ function Editor(){
  <label>Name<input required={index>=saved} value={member.name||""} onChange={e=>edit({name:e.target.value})}/></label>
  {!ca&&<label>Position<input required value={member.role} onChange={e=>edit({role:e.target.value})}/></label>}
  <label>Photo · {ca?"512 × 640":"1080 × 1350"} recommended<input type="file" accept="image/webp,image/jpeg,image/png" onChange={e=>{const file=e.target.files?.[0];e.target.value="";if(file)upload(file)}}/></label>
+ <label>Public asset from the portal<input key={index+':'+member.image?.slice(-48)} placeholder="Paste an IRIS image link" defaultValue={member.image?.startsWith('/media/')?member.image:''} onChange={e=>{
+  const raw=e.target.value.trim()
+  if(!raw)return
+  try{
+   const url=new URL(raw,location.origin)
+   if((url.origin===location.origin||url.origin==='https://iris-summit.ayushs-official-0.workers.dev')&&mediaPhoto(url.pathname)&&!url.search&&!url.hash){
+    edit({image:url.pathname,trimBlack:false})
+    return
+   }
+  }catch{}
+  notice("Paste a JPEG, WebP or PNG link copied from Public assets.")
+ }}/></label>
  <label><input type="checkbox" checked={member.trimBlack===true} onChange={e=>edit({trimBlack:e.target.checked})}/> Trim embedded black borders</label>
  </div>
  {!ca&&<><label className="wide">Biography<textarea rows={4} value={member.bio||""} onChange={e=>edit({bio:e.target.value})}/></label>

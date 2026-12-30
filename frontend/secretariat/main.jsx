@@ -219,7 +219,7 @@ function Field({ f }) {
           type="file"
           required={!o}
           accept={
-            t === 'media' ? '.pdf,.jpg,.jpeg,.png,.webp' : t === 'image'
+            t === 'media' || t === 'proof' ? '.pdf,.jpg,.jpeg,.png,.webp' : t === 'image'
               ? '.webp,.png,.jpg,.jpeg'
               : t === 'resource' || t === 'paper'
                 ? '.pdf,.docx'

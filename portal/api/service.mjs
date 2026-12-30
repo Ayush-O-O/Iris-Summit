@@ -138,7 +138,7 @@ export async function handle(
   const revision = rev + (changed.length ? 1 : 0)
   if (url.pathname === '/api/file') {
     const f = portal.files.get(url.searchParams.get('key'))
-    need(f && (process.env.IRIS_WORKER_STAGE !== '1' || f.documentArt))
+    need(f && (process.env.IRIS_WORKER_STAGE !== '1' || f.documentArt || f.staged))
     const body = await store.get(f.key)
     need(body, 'File unavailable', 404)
     return new Response(body, {
@@ -165,7 +165,15 @@ export async function handle(
       meta = await uploadInfo(file)
     if (process.env.IRIS_WORKER_STAGE === '1') {
       const action = String(data.get('key') || '')
-      need((!file?.size || ['design','publishAsset'].includes(action)) && !/^(register$|manual:|fix$|payment:)/.test(action), 'Only document artwork and public asset uploads are enabled during staging.')
+      // Registration corrections reuse the registration action while the window is open.
+      if (action === 'register') {
+        need(rows.some(r => r.kind === 'Registration' && r.e === portal.view.event?.id &&
+          r.user === me.id && ['Correction','Rejected'].includes(r.status)),
+          'New public registrations are closed during staging.')
+      }
+      if (action.startsWith('manual:')) need(action === 'manual:Paid', 'Unavailable during staging.')
+      if (meta) need(['design','publishAsset','profile','paper','fix','register','manual:Paid','reserve'].includes(action)
+        || /^(fixManual|payment):/.test(action), 'This file type is unavailable during staging.')
     }
     const expected = Number(data.get('rev'))
     const fresh = store.register && data.get('key') === 'register' &&

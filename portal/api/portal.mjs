@@ -142,11 +142,11 @@ export function workspace(rows, user, scope = {}, now = Date.now()) {
   }
   const page = (title, hint = '') =>
     (pages[title] ??= { title, hint, rows: [], buttons: [] })
-  const row = (p, title, meta = '', status = '', details = {}, file) => {
+  const row = (p, title, meta = '', status = '', details = {}, file, staged = false) => {
     let r = { title, meta, status, details, buttons: [] }
     p.rows.push(r)
     if (file) {
-      files.set(file.key, file)
+      files.set(file.key, staged ? {...file, staged:true} : file)
       r.file = file
     }
     return r
@@ -167,7 +167,7 @@ export function workspace(rows, user, scope = {}, now = Date.now()) {
     email = F('email', 'Email', 'email'),
     person = F('name', 'Full name'),
     amt = F('amount', 'Amount (₹)', 'money'),
-    proof = file('Payment evidence', false),
+    proof = file('Payment evidence · image or PDF up to 5 MB', false, 'proof'),
     tx = F('tx', 'Transaction ID')
   const act = (target, key, title, fields, fn, danger = false) => {
     if (
@@ -210,6 +210,8 @@ export function workspace(rows, user, scope = {}, now = Date.now()) {
           x.size <= (f.type === 'resource' ? 15 : 5) * 1024 ** 2,
           'File exceeds size limit',
         )
+        if (f.type === 'proof')
+          check(['image/png','image/jpeg','image/webp','application/pdf'].includes(x.type), 'Select a payment screenshot or PDF.')
         if (f.type === 'image')
           check(x.type.startsWith('image/'), 'Select an image')
         if (['paper', 'resource'].includes(f.type))
@@ -300,7 +302,7 @@ export function workspace(rows, user, scope = {}, now = Date.now()) {
     me.email,
     me.login,
     { Phone: me.phone, Institution: me.school },
-    me.file,
+    me.file, true,
   )
   act(
     own,
@@ -797,6 +799,7 @@ export function workspace(rows, user, scope = {}, now = Date.now()) {
       row(regPage, c.name, c.agenda, 'Committee preference', {
         Portfolios: c.list,
       })
+  const paid = [amt, tx, proof]
   if (!windowOpen && reg?.status === 'Correction')
     act(regPage, 'fix', 'Correct payment', paid, (v) => {
       unique(v, reg.id)
@@ -810,7 +813,6 @@ export function workspace(rows, user, scope = {}, now = Date.now()) {
     O('referral', 'Referral code'),
     ...(event.question ? [F('answer', event.question)] : []),
   ]
-  const paid = [amt, tx, proof]
   function register(v, u, existing) {
     check(
       !regs.some((r) => r.user === u && r !== existing),
@@ -921,7 +923,7 @@ export function workspace(rows, user, scope = {}, now = Date.now()) {
         Portfolio: x.portfolio,
         Email: by(x.user).email,
       },
-      fin || x.user === user ? x.file : null,
+      fin || x.user === user ? x.file : null, true,
     )
     if (fin && x.status === 'Pending') {
       review(r, x, () => {
@@ -993,7 +995,7 @@ export function workspace(rows, user, scope = {}, now = Date.now()) {
         da ||
         sec ||
         bh ||
-        (del && reg?.committee === c.id) ||
+        (del && reg?.status === 'Approved' && reg.committee === c.id) ||
         (eb && assignments.some((a) => a.user === user && a.committee === c.id))
     const setup = (c) => [
       F('name', 'Committee', 'text', c?.name),
@@ -1113,7 +1115,7 @@ export function workspace(rows, user, scope = {}, now = Date.now()) {
             name(t.actor) + ' · ' + t.portfolio + ' · v' + t.version,
             t.status,
             { Submitted: date(t.at), Category: t.type, Committee: c.name },
-            t.file,
+            t.file, true,
           )
       }
     }
@@ -1204,7 +1206,7 @@ export function workspace(rows, user, scope = {}, now = Date.now()) {
         },
       )
     items('Fundraising').forEach((x) =>
-      row(p, x.name, x.date, rupee(x.amount), { Reference: x.tx }, x.file),
+      row(p, x.name, x.date, rupee(x.amount), { Reference: x.tx }, x.file, true),
     )
   }
   const sponsors = items('Sponsorship')
@@ -1228,7 +1230,7 @@ export function workspace(rows, user, scope = {}, now = Date.now()) {
         rupee(x.amount),
         x.status,
         { Contact: x.contact, Notes: x.details, Reference: x.tx },
-        x.file,
+        x.file, true,
       )
       if (sp && ['Prospect', 'Rejected'].includes(x.status))
         act(r, 'payment:' + x.id, 'Submit receipt', [amt, tx, proof], (v) => {

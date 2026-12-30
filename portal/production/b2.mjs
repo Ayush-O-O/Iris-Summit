@@ -8,6 +8,10 @@ export function b2Bucket(env, send = fetch) {
     const bucket = env.B2_PRIVATE_BUCKET
     need(match && /^[a-zA-Z0-9-]{6,50}$/.test(bucket || '') &&
       env.B2_KEY_ID && env.B2_APPLICATION_KEY, 'Check private B2 storage settings.', 503)
+    need(bucket.toLowerCase() !== env.B2_PUBLIC_BUCKET?.trim().toLowerCase() &&
+      env.B2_KEY_ID !== env.B2_PUBLIC_KEY_ID &&
+      env.B2_APPLICATION_KEY !== env.B2_PUBLIC_APPLICATION_KEY,
+      'Use a separate private bucket and key pair.', 503)
     need(/^[a-zA-Z0-9_-]+$/.test(key), 'Invalid object key.', 400)
     const client = new AwsClient({
       accessKeyId: env.B2_KEY_ID, secretAccessKey: env.B2_APPLICATION_KEY,

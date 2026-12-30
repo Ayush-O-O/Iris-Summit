@@ -66,7 +66,9 @@ async function serve(req, privateR2, mediaEnv = process.env) {
     if (req.method === 'POST') need(validOrigin(req))
     const identity = await verifiedIdentity(authClient(env, await cookies()))
     if (req.method === 'POST') await limit('portal-write', identity.subject, 50, 60)
-    const bucket = env.B2_ENDPOINT ? b2Bucket(env) :
+    const hasB2 = mediaEnv.B2_ENDPOINT || mediaEnv.B2_PRIVATE_BUCKET ||
+      mediaEnv.B2_KEY_ID || mediaEnv.B2_APPLICATION_KEY
+    const bucket = hasB2 ? b2Bucket(mediaEnv) :
       privateR2 ? privateObjects(privateR2) : privateBucket(env)
     const store = storage(env, bucket)
     store.mediaIssue = () => mediaIssue(mediaEnv)

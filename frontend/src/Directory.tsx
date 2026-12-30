@@ -3,6 +3,7 @@ import {useEffect,useRef,useState} from 'react'
 import {Social,type Links} from './Social'
 import {edges} from './trim'
 
+export const mediaPhoto = (path:string) => /^\/media\/[a-zA-Z0-9_-]+\.(?:jpg|jpeg|webp|png)$/.test(path)
 const groups = [
   {id:'secretariat',title:'Secretariat',label:'Secretariat'},
   {id:'advisory',title:'Advisory Board',label:'Advisory Board'},
@@ -22,7 +23,7 @@ export function Portrait({member,full=false,preview}:{member:Member;full?:boolea
   let src=''
   try{
     const url=new URL(member.image||'',location.origin+'/')
-    if(url.origin===location.origin && url.pathname.startsWith('/team/photos/'))src=url.href
+    if(url.origin===location.origin && (url.pathname.startsWith('/team/photos/') || mediaPhoto(url.pathname)))src=url.href
   }catch{}
   if(preview?.startsWith("data:image/webp;base64,"))src=preview
   // Fit the visible photo inside the shared 4:5 window, preserving both axes.
