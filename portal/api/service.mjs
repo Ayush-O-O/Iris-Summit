@@ -1,3 +1,4 @@
+import { unchanged, viewTag } from '../production/conditional.mjs'
 import { finishMail } from './invitations.mjs'
 import { workspace } from './portal.mjs'
 import { uid, code, need, check } from './roles.mjs'
@@ -125,6 +126,8 @@ export async function handle(
       'Portal address mismatch. Open the URL configured in APP_ORIGIN.', 403)
     need(req.headers.get('x-iris') === 'portal', 'Missing portal request header.', 403)
   }
+  if (await unchanged(req,store,identity))
+    return new Response(null,{status:204,headers:{'Cache-Control':'private, no-store'}})
   const scope = Object.fromEntries(url.searchParams)
   const { rows, rev } = await store.load(identity, scope.event)
   const { me, changed } = connect(rows, identity, first)
@@ -134,7 +137,8 @@ export async function handle(
     if (changed.some(r => r.kind === 'Member')) return handle(req, store, identity, first, local)
     for (const r of changed) if (!rows.includes(r)) rows.push(r)
   }
-  const portal = workspace(rows, me.id, scope)
+  const now = Date.now()
+  const portal = workspace(rows, me.id, scope, now)
   const revision = rev + (changed.length ? 1 : 0)
   if (url.pathname === '/api/file') {
     const f = portal.files.get(url.searchParams.get('key'))
@@ -214,7 +218,8 @@ export async function handle(
     const issue = store.mediaIssue()
     if (issue) assets.hint = issue
   }
-  return json({ ...portal.view, revision, local })
+  const tag = viewTag(identity,portal.view.event?.id,portal.view.role,revision,now)
+  return json({ ...portal.view, revision, local, viewTag:tag })
 }
 export function failure(err) {
   return json(

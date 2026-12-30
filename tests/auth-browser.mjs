@@ -27,6 +27,7 @@ const mock=createServer(async (req,res)=>{
    }
    if(path==='/auth/v1/logout'){signedOut=true;return send({},204)}
  }
+ if(path.endsWith('/iris_v4_revision'))return send(1)
  if(path.endsWith('/iris_v4_commit')){
    invited=body.changes.find(x=>x.kind==='Invitation')
    return send(true)
@@ -89,6 +90,11 @@ try{
  founder=true
  await page.reload()
  await page.locator('.crumb').filter({hasText:'Founder'}).waitFor()
+ const unchanged=page.waitForResponse(r=>r.url().includes('/api/portal?event=p')&&r.status()===204)
+ await page.evaluate(()=>window.dispatchEvent(new Event('focus')))
+ await unchanged
+ await page.locator('.crumb').filter({hasText:'Founder'}).waitFor()
+ console.log('PASS unchanged focus check returns 204 with dashboard intact')
  await page.getByText('Members',{exact:true}).first().click()
  await page.getByRole('button',{name:'Add member',exact:true}).click()
  await field('name').fill('Fixture Member')

@@ -3,6 +3,8 @@ import {timingSafeEqual} from 'node:crypto'
 import {withCookies} from './cookies.mjs'
 import {portal} from '../portal/server.js'
 import {POST as account} from '../app/api/account/route.js'
+import {cachedSeats} from '../lib/seat-cache.ts'
+import {requireRedis} from '../lib/security.ts'
 import {publicCounts} from '../lib/supabase.ts'
 import {json} from '../portal/api/service.mjs'
 import events from '../frontend/events.json'
@@ -29,7 +31,14 @@ async function route(req,env,ctx){
     if(path==='/api/contributions' && get)return json({open:false})
     if(['/api/contributions','/api/waitlist'].includes(path))return json({error:'Closed during staging.'},403)
     if(url.origin!==env.APP_ORIGIN)return json({error:'Check APP_ORIGIN in Worker settings.'},403)
-    if(path==='/api/seat-counts' && get)return json(await publicCounts())
+    if(path==='/api/seat-counts' && get){
+      if(url.search)return json({error:'Query parameters not accepted.'},400)
+      let redis=null
+      if(env.IRIS_DISABLE_SEAT_CACHE!=='1'){
+        try {redis=requireRedis()} catch {}
+      }
+      return json(await cachedSeats(redis,env.SUPABASE_URL,publicCounts,job=>ctx.waitUntil(job)))
+    }
     if(!['/api/account','/api/portal','/api/file','/api/live'].includes(path))return json({error:'Not found'},404)
     if(!env.SUPABASE_SECRET_KEY || !env.SUPABASE_PUBLISHABLE_KEY || !env.UPSTASH_REDIS_REST_URL || !env.UPSTASH_REDIS_REST_TOKEN)
       return json({error:'Configure Supabase and Redis runtime secrets.'},503)

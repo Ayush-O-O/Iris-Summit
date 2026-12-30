@@ -41,6 +41,8 @@ For a full drill, copy the recovered prefixes to isolated buckets using a separa
 
 ## Hosted release gates
 
+The staging Worker caches public Prism seat counts for up to ten seconds in Redis. Missing counts remain unavailable. Set IRIS_DISABLE_SEAT_CACHE to 1 to bypass this cache. A Redis timeout falls back to the public database projection. Background portal reads include a validator for the current user, event, role, revision and five-minute window. A 204 means the authenticated browser can keep its current view. Manual reloads bypass this check. File downloads and writes always use normal authorization.
+
 Keep IRIS_CACHE_EPOCH unset until the Redis destination is approved for private portal responses. Test revocation, cache latency and quotas before enabling. Rotate the epoch after any restore. All database writes affecting permissions must advance the revision.
 
 The staging Worker bridges a verified Supabase session to a private event channel. Only empty ready and refresh events reach the browser through /api/live. The server closes the channel within four minutes or before token expiry. Reconnection rechecks membership. Existing channels may receive empty hints until renewal. Portal reads always require fresh authorization. Focus updates and 60-second polling remain available. Set the Worker variable IRIS_DISABLE_LIVE to 1 to stop new streams without stopping normal reads.

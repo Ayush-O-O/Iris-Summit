@@ -18,7 +18,11 @@ export async function sb(path:string,body?:unknown){
 export const committees=["JPC","IPL","IP","BLA","Lok Sabha","UNHRC","UNW","MCC","UNSC","AIPPM","MARVEL"] as const;
 export const count=z.int().min(0).max(30).nullable();
 export const waitlistSchema=z.strictObject({name:z.string().trim().min(1).max(90),email:z.email().max(254).toLowerCase(),phone:z.string().regex(/^[6-9][0-9]{9}$/)});
+export function projectCounts(data:unknown){
+ const raw=z.array(z.object({committee:z.string(),filled:count})).parse(data);
+ return prism.map(({code})=>({committee:code,filled:raw.find(row=>row.committee===code)?.filled??null}));
+}
 export async function publicCounts(){
- const raw=z.array(z.object({committee:z.enum(committees),filled:count})).parse(await sb("iris_seat_counts?select=committee,filled"));
- return raw.filter(row=>prism.some(c=>c.code===row.committee)).map(({committee,filled})=>({committee,filled}));
+ const codes=prism.map(c=>encodeURIComponent(c.code)).join(",");
+ return projectCounts(await sb("iris_seat_counts?select=committee,filled&committee=in.("+codes+")"));
 }

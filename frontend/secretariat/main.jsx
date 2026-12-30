@@ -39,11 +39,12 @@ function Icon({ i }) {
 import logo from './logo.webp'
 import { useEffect, useRef } from 'react'
 const headers = { 'X-Iris': 'portal' }
-async function api(url, body) {
+async function api(url, body, tag) {
   const res = await fetch(
     url,
-    body ? { method: 'POST', headers, body } : { cache: 'no-store' },
+    body ? { method: 'POST', headers, body } : { cache: 'no-store', headers: tag ? {'X-Iris-View':tag} : undefined },
   )
+  if (tag && res.status === 204) return null
   const data = await res.json()
   if (!res.ok)
     throw Object.assign(Error(data.error || 'Request failed'), {
@@ -312,8 +313,8 @@ function App() {
     const id = ++seq.current
     if (!quiet) { warn(''); refresh(true) }
     try {
-      const state = await api('/api/portal?' + query)
-      if (id !== seq.current) return
+      const state = await api('/api/portal?' + query, undefined, quiet ? v?.viewTag : null)
+      if (id !== seq.current || !state) return
       if (
         landing.current &&
         ['Delegate', 'Campus Ambassador', 'Visitor'].includes(state.role)
