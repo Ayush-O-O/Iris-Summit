@@ -23,10 +23,16 @@ create policy iris_no_anon on realtime.messages as restrictive for select to ano
 create function iris_portal.notify_event() returns trigger language plpgsql security definer set search_path='' as $$
 begin
  if new.kind='Audit' and new.event_id is not null then
-  perform realtime.send('{}'::jsonb,'refresh','iris:event:'||new.event_id,true);
+  begin
+   perform realtime.send('{}'::jsonb,'refresh','iris:event:'||new.event_id,true);
+  exception when others then
+   -- The transaction must still commit if notification delivery fails.
+   raise warning 'iris_realtime_notify_failed';
+  end;
  end if;
  return new;
 end
 $$;
+revoke all on function iris_portal.notify_event() from public,anon,authenticated;
 create trigger iris_refresh after insert on iris_portal.entries for each row execute function iris_portal.notify_event();
 commit;

@@ -1,3 +1,4 @@
+import { live } from './production/live.mjs'
 import { putMedia, mediaIssue } from './production/media.mjs'
 import { b2Bucket } from './production/b2.mjs'
 import { brevo } from './api/invitations.mjs'
@@ -64,7 +65,13 @@ async function serve(req, privateR2, mediaEnv = process.env) {
         503,
       )
     if (req.method === 'POST') need(validOrigin(req))
-    const identity = await verifiedIdentity(authClient(env, await cookies()))
+    const auth = authClient(env, await cookies())
+    const identity = await verifiedIdentity(auth)
+    if (new URL(req.url).pathname === '/api/live') {
+      if (mediaEnv.IRIS_DISABLE_LIVE === '1') return new Response(null,{status:204})
+      await limit('portal-live', identity.subject, 12, 60)
+      return await live(req, mediaEnv, auth, identity)
+    }
     if (req.method === 'POST') await limit('portal-write', identity.subject, 50, 60)
     const hasB2 = mediaEnv.B2_ENDPOINT || mediaEnv.B2_PRIVATE_BUCKET ||
       mediaEnv.B2_KEY_ID || mediaEnv.B2_APPLICATION_KEY

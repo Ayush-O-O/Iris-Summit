@@ -30,11 +30,11 @@ async function route(req,env,ctx){
     if(['/api/contributions','/api/waitlist'].includes(path))return json({error:'Closed during staging.'},403)
     if(url.origin!==env.APP_ORIGIN)return json({error:'Check APP_ORIGIN in Worker settings.'},403)
     if(path==='/api/seat-counts' && get)return json(await publicCounts())
-    if(!['/api/account','/api/portal','/api/file'].includes(path))return json({error:'Not found'},404)
+    if(!['/api/account','/api/portal','/api/file','/api/live'].includes(path))return json({error:'Not found'},404)
     if(!env.SUPABASE_SECRET_KEY || !env.SUPABASE_PUBLISHABLE_KEY || !env.UPSTASH_REDIS_REST_URL || !env.UPSTASH_REDIS_REST_TOKEN)
       return json({error:'Configure Supabase and Redis runtime secrets.'},503)
     if(!get && (req.headers.get('origin')!==env.APP_ORIGIN || req.headers.get('x-iris')!=='portal'))return json({error:'Invalid request origin or header.'},403)
-    if(path==='/api/file' && !get)return json({error:'GET required'},405)
+    if((path==='/api/file'||path==='/api/live') && !get)return json({error:'GET required'},405)
     if(path==='/api/account' && get)return json({error:'POST required'},405)
     return withCookies(req,()=>path==='/api/account'?account(req):portal(req, {privateR2:env.IRIS_DOCUMENTS, mediaEnv:env}))
   }

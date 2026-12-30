@@ -1,3 +1,4 @@
+import { watchEvent } from './live.mjs'
 import { DocumentView, Designer } from './Documents'
 import Capacity from './Capacity.jsx'
 import React, { useState } from 'react'
@@ -346,6 +347,25 @@ function App() {
   useEffect(() => {
     load('')
   }, [])
+  const readLive = useRef(null)
+  const queued = useRef(false)
+  const liveEvent = v?.role && v.role !== 'Visitor' ? v.event?.id : null
+  useEffect(() => {
+    readLive.current = () => {
+      if (!v || modal || busy || refreshing || document.hidden) {
+        queued.current = true
+        return
+      }
+      queued.current = false
+      load(scope(), true)
+    }
+    if (queued.current && liveEvent) readLive.current()
+  }, [v, modal, busy, refreshing, liveEvent])
+  useEffect(() => {
+    queued.current = false
+    if (!liveEvent) return
+    return watchEvent(liveEvent, () => readLive.current?.())
+  }, [liveEvent, v?.id, v?.role])
   useEffect(() => {
     if (!v || modal || busy || refreshing) return
     const update = () => {
