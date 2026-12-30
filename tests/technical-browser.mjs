@@ -26,7 +26,7 @@ await page.route('**/*',async r=>{
  if(u.pathname==='/api/telemetry'){
   attempts++
   if(fail)return r.fulfill({status:503})
-  return r.fulfill({json:{at:Date.now(),databaseMs:51,counts:{rows:33,dbBytes:13317811,members:2,linked:2,pending:2,actions:19,signals:5,privateBytes:72614,privateCount:2,papers:0,proofs:0,assets:1},assets:{state:'ok',ms:220},privateFiles:{state:'ok'},cache:{state:'ok',keys:2,ms:12},mail:{state:'ok',requests:4,delivered:3},worker:{state:'setup'}}})
+  return r.fulfill({json:{at:Date.now(),databaseMs:51,backupRun:{state:"ok",at:Date.now()},restoreRun:{state:"failed",at:Date.now()},counts:{rows:33,dbBytes:13317811,members:2,linked:2,pending:2,actions:19,signals:5,privateBytes:72614,privateCount:2,papers:0,proofs:0,assets:1},assets:{state:'ok',ms:220},privateFiles:{state:'ok'},cache:{state:'ok',keys:2,ms:12},mail:{state:'ok',requests:4,delivered:3},worker:{state:'setup'}}})
  }
  return r.fulfill({path:'dist'+(u.pathname==='/portal'?'/portal/index.html':u.pathname)})
 })
@@ -35,6 +35,8 @@ for(const width of [1440,1024,375,320]){
  await page.goto('http://iris.invalid/portal')
  await page.getByText('3 delivered').waitFor()
  assert.equal(await page.locator('.reading').count(),9)
+ await page.getByText('Archive checked',{exact:true}).waitFor()
+ assert.match(await page.getByText('Recovery',{exact:true}).locator('../..').innerText(),/Restore · Failed/)
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width)
  if(process.env.IRIS_CAPTURE)await page.screenshot({path:'/tmp/tech-'+width+'.png'})
 }

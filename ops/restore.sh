@@ -3,12 +3,14 @@
 set -euo pipefail
 umask 077
 here=$(cd "$(dirname "$0")" && pwd)
+work=''
+source "$here/report.sh"
+trap 'finish_job "$?" restore' EXIT
 source "$here/vault.sh"
 : "${PGSERVICE:?restore target service}" "${IRIS_VAULT:?backup remote}" "${1:?backup timestamp}"
 [[ "$PGSERVICE" == iris_restore_drill && "$1" =~ ^[0-9]{8}T[0-9]{6}Z$ ]]
 [[ "$(psql -XAtc "select current_database()='iris_restore_drill' and to_regnamespace('iris_portal') is null")" == t ]]
 work=$(mktemp -d)
-trap 'rm -rf -- "$work"' EXIT
 cd "$work"
 read_archive "$1"
 pg_restore --no-owner --exit-on-error --single-transaction -d 'service=iris_restore_drill' iris.dump

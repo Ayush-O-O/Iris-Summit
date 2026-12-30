@@ -25,3 +25,12 @@ check_objects < keys
 rm objects/payment
 if check_objects < keys; then exit 1; fi
 echo 'PASS local encrypted archive round trip and missing receipt detection'
+# Use an isolated local backend for both status writes, including a failed job.
+printf '\n[iris_reports]\ntype = local\n' >> "$RCLONE_CONFIG"
+source "$here/report.sh"
+export IRIS_REPORT_REMOTE=iris_reports:fixture/portal
+report_result backup 0
+report_result restore 1
+grep -Fxq '{"job":"backup","result":"passed"}' fixture/portal/iris-health-backup
+grep -Fxq '{"job":"restore","result":"failed"}' fixture/portal/iris-health-restore
+echo 'PASS independent success and failure reports'

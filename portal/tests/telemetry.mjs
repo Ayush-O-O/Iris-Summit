@@ -25,6 +25,10 @@ test('signed metadata checks and numeric account summaries exclude all credentia
     assert.equal(opts.headers.Authorization,'Bearer secret-analytics')
     return Response.json({data:{viewer:{accounts:[{workersInvocationsAdaptive:[{sum:{requests:35,subrequests:6,errors:0}}]}]}}})
   }
+  if(input.method==='GET'){
+   assert.match(input.url,/\/portal\/iris-health-(backup|restore)$/)
+   return new Response(null,{status:404})
+  }
   assert.equal(input.method,'HEAD')
   assert.equal(input.redirect,'manual')
   const key=input.url.includes('/portal/')?'private-id':'public-id'
@@ -63,4 +67,25 @@ test('manual allowances retain the newest value per resource and unit, including
  const readings=open().view.pages.Infrastructure.rows
  assert.equal(readings.length,2)
  assert.deepEqual(readings.map(r=>r.progress).sort(),[0,80])
+})
+
+test('recovery only trusts recent, correctly scoped B2 reports and distinguishes archive from restore',async()=>{
+ async function run(result,age,jobOverride){
+  const send=async req=>{
+   if(req.method!=='GET')return new Response(null,{status:404})
+   const job=req.url.endsWith('-backup')?'backup':'restore'
+   const body=JSON.stringify({job:jobOverride||job,result:job==='backup'?result:'failed',extra:'secret-data'})
+   return new Response(body,{headers:{'Content-Length':String(body.length),'Last-Modified':new Date(Date.now()-age).toUTCString()}})
+  }
+  const data=await (await telemetry(request(),env,{},store,redis,send)).json()
+  assert.doesNotMatch(JSON.stringify(data),/secret-data/)
+  return data
+ }
+ const good=await run('passed',0)
+ assert.equal(good.backupRun.state,'ok')
+ assert.equal(good.restoreRun.state,'failed')
+ assert.ok(good.restoreRun.at)
+ assert.equal((await run('passed',40*3600000)).backupRun.state,'stale')
+ assert.equal((await run('passed',0,'restore')).backupRun.at,undefined)
+ assert.equal((await run('unknown',0)).backupRun.state,'failed')
 })

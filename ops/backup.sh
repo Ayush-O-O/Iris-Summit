@@ -3,12 +3,14 @@
 set -euo pipefail
 umask 077
 here=$(cd "$(dirname "$0")" && pwd)
+work=''
+source "$here/report.sh"
+trap 'finish_job "$?" backup' EXIT
 source "$here/vault.sh"
 : "${PGSERVICE:?read-only source}" "${IRIS_B2_PRIVATE:?private portal prefix}" "${IRIS_B2_PUBLIC:?public assets prefix}"
 [[ "$IRIS_B2_PRIVATE" =~ ^[A-Za-z0-9_-]+:[a-zA-Z0-9-]+/portal/?$ ]]
 [[ "$IRIS_B2_PUBLIC" =~ ^[A-Za-z0-9_-]+:[a-zA-Z0-9-]+/assets/?$ ]]
 work=$(mktemp -d)
-trap 'rm -rf -- "$work"' EXIT
 id=$(date -u +%Y%m%dT%H%M%SZ)
 cd "$work"
 pg_dump --format=custom --no-owner --schema=iris_portal --schema=public --file=iris.dump

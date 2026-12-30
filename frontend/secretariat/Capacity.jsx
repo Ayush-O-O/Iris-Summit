@@ -12,6 +12,20 @@ function Reading({name,state='ok',value,children}){
  </div>
 }
 
+function Recovery({result}){
+ const {backupRun:b,restoreRun:r,backup:manual}=result
+ const state=[b,r].find(x=>x?.state==='failed')?'failed':
+   [b,r].some(x=>x?.state==='stale')?'stale':b?.state==='ok'&&r?.state==='ok'?'ok':'none'
+ const detail=(run,success)=>{
+   if(!run||run.state==='none')return 'No report'
+   if(!run.at)return 'Read failed'
+   return (run.state==='failed'?'Failed':run.state==='stale'?'Stale':success)+' · '+time(run.at)
+ }
+ return <Reading name="Recovery" state={state} value={b?.state==='ok'?'Archive checked':b?.state==='stale'?'Backup overdue':b?.state==='failed'&&b.at?'Backup failed':'Backup unverified'}>
+   Archive · {detail(b,'Verified')}<br/>Restore · {detail(r,'Passed')}
+   {manual&&<><br/>Manual note · {manual}</>}
+ </Reading>
+}
 export default function Capacity({query,connected}){
  const [result,set]=useState(null),[error,warn]=useState(''),[busy,wait]=useState(true),[tick,next]=useState(0)
  useEffect(()=>{
@@ -58,8 +72,8 @@ export default function Capacity({query,connected}){
    <Reading name="Backblaze · Assets" state={assets.state} value={c.assets+' public '+(c.assets===1?'asset':'assets')}>{assets.state==='ok'?'Latest asset reachable · '+assets.ms+' ms':assets.state==='empty'?'No asset to check yet':'Check the assets bucket and key permissions.'}</Reading>
    <Reading name="Upstash · Redis" state={cache.state} value={cache.state==='ok'?cache.ms+' ms':'Unavailable'}>{cache.state==='ok'?fmt(cache.keys)+' database keys · Ping and key count':'Check the Redis connection and permissions.'}</Reading>
    <Reading name="Brevo · Email" state={mail.state} value={mail.state==='ok'?fmt(mail.delivered)+' delivered':'Stats unavailable'}>{mail.state==='ok'?fmt(mail.requests)+' requests · Account, past day':'Check Brevo transactional email read access.'}</Reading>
-   <Reading name="Cloudflare · Worker" state={worker.state} value={worker.state==='ok'?fmt(worker.requests)+' requests':result.elapsed+' ms'}>{worker.state==='ok'?fmt(worker.errors)+' errors · '+fmt(worker.subrequests)+' subrequests · 24 hours':'Full dashboard check time · '+(worker.state==='setup'?'Connect Analytics for request totals.':'Analytics unavailable.')}</Reading>
-   <Reading name="Recovery" state={result.backup?'info':'none'} value={result.backup||'No backup logged'}>Latest manual backup record · Restore verification is separate.</Reading>
+   <Reading name="Cloudflare · Worker" state={worker.state} value={worker.state==='ok'?fmt(worker.requests)+' requests':result.elapsed+' ms'}>{worker.state==='ok'?fmt(worker.errors)+' errors · '+fmt(worker.subrequests)+' subrequests · 24 hours':'Full dashboard check time · '+(worker.state==='setup'?(worker.missing==='account'?'Account ID missing.':worker.missing==='token'?'Analytics token missing.':'Connect Analytics for request totals.'):'Analytics unavailable.')}</Reading>
+   <Recovery result={result}/>
   </div>}
   {result&&<p className="monitor-note">B2 checks read metadata for one file per bucket. Totals cover event references and member photos. {fmt(c.actions)} event actions in 24 hours.</p>}
  </section>
