@@ -5,6 +5,7 @@
   "compatibility_date":"2026-06-01",
   "compatibility_flags":["nodejs_compat"],
   "workers_dev":true,
+  "keep_vars":true,
   "preview_urls":false,
   "alias":{"next/headers":"./cloudflare/cookies.mjs","next/server":"./cloudflare/server.mjs"},
   "assets":{"directory":"./dist","binding":"ASSETS","run_worker_first":true,"html_handling":"none"},
