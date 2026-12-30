@@ -52,7 +52,7 @@ export function brevo(env, limit, request = fetch) {
         return {state:err.status === 429 ? 'limited' : 'unavailable'}
       }
       const response = await request(endpoint + 'email', {
-        method:'POST', headers, signal:AbortSignal.timeout(8000), redirect:'error',
+        method:'POST', headers, signal:AbortSignal.timeout(8000), redirect:'manual',
         body:JSON.stringify(invitation(i, event, env.APP_ORIGIN, env.IRIS_WORKER_STAGE === '1')),
       })
       if (response.status === 429) return {state:'limited'}
@@ -64,7 +64,7 @@ export function brevo(env, limit, request = fetch) {
       if (!env.BREVO_API_KEY) throw Error()
       const query = new URLSearchParams({messageId:i.mail.messageId})
       const response = await request(endpoint + 'statistics/events?' + query, {
-        headers, signal:AbortSignal.timeout(6000), redirect:'error',
+        headers, signal:AbortSignal.timeout(6000), redirect:'manual',
       })
       if (!response.ok) throw Error()
       const {events} = await response.json()

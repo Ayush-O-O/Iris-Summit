@@ -131,3 +131,17 @@ test('rate limits, bounces and deferred events have distinct outcomes',async()=>
     assert.equal(await client.check(i),state)
   }
 })
+
+test('Worker uses manual redirects and never follows Brevo redirects with credentials',async()=>{
+  const paths=[]
+  const client=brevo(env,noop,async(url,init)=>{
+    paths.push(new URL(url).pathname)
+    // The staging compatibility date supports only manual and follow.
+    assert.equal(init.redirect,'manual')
+    return Response.redirect('https://example.invalid/',307)
+  })
+  const invite={...values,mail:{messageId:'one'}}
+  assert.equal((await client.send(invite,'IRIS')).state,'rejected')
+  await assert.rejects(client.check(invite), {name:'Error'})
+  assert.deepEqual(paths,['/v3/smtp/email','/v3/smtp/statistics/events'])
+})
