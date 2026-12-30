@@ -1,0 +1,2 @@
+# UTC runner with secrets supplied via restricted service configuration.
+15 1 * * * /bin/bash /opt/iris/ops/backup.sh

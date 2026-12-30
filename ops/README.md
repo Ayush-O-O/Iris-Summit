@@ -1,0 +1,48 @@
+# IRIS staging checks and recovery
+
+## Local rehearsal
+
+Run from the repository root with Node 24. The archive drill needs Bash, rclone, OpenSSL and GNU coreutils. Keep provider credentials out of this rehearsal.
+
+```sh
+npm ci
+npm ci --prefix checks/isolated
+npm test
+node --test portal/tests/*.mjs frontend/secretariat/*.test.mjs checks/listener.test.mjs
+npm test --prefix checks/isolated
+bash ops/drill.sh
+npm run check
+npm run build:cf
+node_modules/.bin/wrangler deploy --dry-run
+```
+
+The local database tests use PGlite and simulated Supabase topic and identity functions. They check broadcast policy enforcement, membership revocation, a database restore and the recovery inventory query. The load test simulates 800 signed-in readers and 800 registrations in batches of 20. Its handler reads use fixtures and its SQL writes serialize in PGlite. Auth provider time, network latency, object storage, Workers CPU and rate limits still need a hosted test.
+
+The archive drill encrypts a mock dump and synthetic files on disk, retrieves them, checks their hashes and tests missing receipt detection. It does not run pg_restore. The runner and cron schedule below are inactive until provisioned.
+
+## Backup runner
+
+Use a restricted runner with encrypted temporary storage, matching PostgreSQL tools and rclone. Supply these settings through the runner's private configuration.
+
+- PGSERVICE points to a read-only PostgreSQL service able to dump public and iris_portal, including all rows under RLS.
+- IRIS_B2_PRIVATE points to the private prefix, for example privateSource:iris-private-files/portal.
+- IRIS_B2_PUBLIC points to the public material prefix, for example assetSource:iris-public-assets/assets.
+- Use independent read and list credentials restricted to each source prefix. Keep both buckets private.
+- IRIS_VAULT names an independent rclone crypt remote including the trailing colon. Store its recovery credentials separately. Set IRIS_RECEIPTS only for a separate legacy receipt remote.
+- Prevent overlapping jobs. Suspend object purges during backup. Budget for full copies of both prefixes on every run. Check capacity and retention before enabling the example cron entry.
+
+Run bash ops/backup.sh. Alert on nonzero exit or a missing scheduled success. Preserve the UTC timestamp. A COMPLETE marker confirms byte verification only. Separately protect Supabase Auth identities, provider configuration, Realtime policies, Worker secrets and the deployment revision.
+
+## Isolated restore
+
+Use an empty disposable PostgreSQL cluster with required extensions, roles and schemas for provider functions. Set PGSERVICE to iris_restore_drill with database name iris_restore_drill. Never point this service at the live database. Run bash ops/restore.sh TIMESTAMP. The script verifies the manifest, restores the database and checks references to private files, issued artwork and public media. Decrypted files are removed on exit. No B2 uploads occur.
+
+For a full drill, copy the recovered prefixes to isolated buckets using a separately controlled recovery process. Test sign-in, role revocation, paper and receipt downloads and public images there. Record the recovery duration and latest recovered write. Reconcile newer writes before any cutover.
+
+## Hosted release gates
+
+Keep IRIS_CACHE_EPOCH unset until the Redis destination is approved for private portal responses. Test revocation, cache latency and quotas before enabling. Rotate the epoch after any restore. All database writes affecting permissions must advance the revision.
+
+Private Realtime needs a dedicated test project with public channels disabled. Apply portal, scope and realtime SQL in order on a clean test database. Verify subscription rejection, renewal, logout and event switching with real identities before wiring the listener into the portal. Keep polling available during rollout.
+
+Use synthetic data in a separate deployment for the hosted load test. Monitor Worker CPU failures, errors, upload reconciliation and missing receipts. Stop on permission failures or lost writes. Roll back the Worker to the previous protected deployment if needed. A Worker rollback leaves database writes and uploaded objects intact.

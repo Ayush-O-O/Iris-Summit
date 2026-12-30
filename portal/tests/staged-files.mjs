@@ -96,3 +96,27 @@ test('private uploads fail before contacting a shared bucket or using shared cre
  }
  assert.equal(calls,0)
 })
+test('paper replacements keep both versions and block a suspended chair',async()=>{
+ const {upload,get,denied,rows}=fixture()
+ const fields={title:'Position',type:'Position paper'}
+ const first=await upload('owner','paper',fields,pdf)
+ const second=await upload('owner','paper',fields,pdf+' revised')
+ assert.notEqual(first,second)
+ assert.equal(await (await get('chair',first)).text(),pdf)
+ assert.equal(await (await get('owner',second)).text(),pdf+' revised')
+ rows.find(r=>r.id==='mchair').status='Suspended'
+ await denied('chair',first)
+ await denied('chair',second)
+})
+test('correction replaces the active link without deleting the prior proof',async()=>{
+ const {upload,denied,rows,objects}=fixture()
+ const record=rows.find(r=>r.id==='r')
+ record.status='Correction'
+ const first=await upload('owner','fix',{amount:'100',tx:'ref1'},image)
+ rows.find(r=>r.id==='r').status='Correction'
+ const next=await upload('owner','fix',{amount:'100',tx:'ref2'},image+' revised')
+ assert.notEqual(first,next)
+ assert.equal(objects.size,2)
+ await denied('owner',first)
+ await denied('other',next)
+})
