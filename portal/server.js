@@ -1,3 +1,4 @@
+import { b2Bucket } from './production/b2.mjs'
 import { brevo } from './api/invitations.mjs'
 import { cookies } from 'next/headers'
 import {authClient,verifiedIdentity} from './auth.mjs'
@@ -64,7 +65,9 @@ async function serve(req, privateR2) {
     if (req.method === 'POST') need(validOrigin(req))
     const identity = await verifiedIdentity(authClient(env, await cookies()))
     if (req.method === 'POST') await limit('portal-write', identity.subject, 50, 60)
-    const store = storage(env, privateR2 ? privateObjects(privateR2) : privateBucket(env))
+    const bucket = env.B2_ENDPOINT ? b2Bucket(env) :
+      privateR2 ? privateObjects(privateR2) : privateBucket(env)
+    const store = storage(env, bucket)
     store.mailer = brevo(env, limit)
     const run = () => handle(
       req,
