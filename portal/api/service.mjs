@@ -201,6 +201,11 @@ export async function handle(
     }
     return json({ ok: true })
   }
+  const assets = portal.view.pages['Public assets']
+  if (assets && portal.view.role === 'Founder' && store.mediaIssue) {
+    const issue = store.mediaIssue()
+    if (issue) assets.hint = issue
+  }
   return json({ ...portal.view, revision, local })
 }
 export function failure(err) {

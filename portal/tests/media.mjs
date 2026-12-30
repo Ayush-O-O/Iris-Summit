@@ -48,3 +48,21 @@ test('public bucket credentials, prefix, streaming, cache and isolation',async()
  for(const override of [{B2_PUBLIC_KEY_ID:env.B2_KEY_ID},{B2_PUBLIC_BUCKET:env.B2_PRIVATE_BUCKET},{B2_PUBLIC_APPLICATION_KEY:''}])
    await assert.rejects(media(req('file.pdf'),{...env,...override},null,edge,send))
 })
+
+import {mediaIssue} from '../production/media.mjs'
+test('Founder diagnostics name only the problem fields and never reveal credentials',async()=>{
+ assert.equal(mediaIssue(env),'')
+ for(const name of ['B2_ENDPOINT','B2_PUBLIC_BUCKET','B2_PUBLIC_KEY_ID','B2_PUBLIC_APPLICATION_KEY']){
+   const problem=mediaIssue({...env,[name]:'  '})
+   assert.ok(problem.includes(name))
+   assert(!problem.includes(env.B2_PUBLIC_KEY_ID))
+   assert(!problem.includes(env.B2_PUBLIC_APPLICATION_KEY))
+ }
+ for(const [name,value] of [['B2_PUBLIC_BUCKET',env.B2_PRIVATE_BUCKET],['B2_PUBLIC_KEY_ID',env.B2_KEY_ID],['B2_PUBLIC_APPLICATION_KEY',env.B2_APPLICATION_KEY]]){
+   const problem=mediaIssue({...env,[name]:' '+value+' '})
+   assert.ok(problem.includes(name))
+   assert(!problem.includes(value))
+ }
+ assert.equal(mediaIssue({...env,B2_PUBLIC_BUCKET:' iris-public-assets '}),'')
+ await assert.rejects(putMedia(env,'a.png',new Blob(['test']),async()=>new Response(null,{status:403})),/Backblaze denied/)
+})

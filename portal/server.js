@@ -1,4 +1,4 @@
-import { putMedia } from './production/media.mjs'
+import { putMedia, mediaIssue } from './production/media.mjs'
 import { b2Bucket } from './production/b2.mjs'
 import { brevo } from './api/invitations.mjs'
 import { cookies } from 'next/headers'
@@ -46,12 +46,12 @@ function privateBucket(env) {
 }
 export async function portal(req, context) {
   const start = Date.now()
-  const response = await serve(req, context?.privateR2)
+  const response = await serve(req, context?.privateR2, context?.mediaEnv)
   console.info(JSON.stringify({event:'iris_portal', method:req.method,
     route:new URL(req.url).pathname, status:response.status, ms:Date.now()-start}))
   return response
 }
-async function serve(req, privateR2) {
+async function serve(req, privateR2, mediaEnv = process.env) {
   const env = process.env
   try {
     if (
@@ -69,7 +69,8 @@ async function serve(req, privateR2) {
     const bucket = env.B2_ENDPOINT ? b2Bucket(env) :
       privateR2 ? privateObjects(privateR2) : privateBucket(env)
     const store = storage(env, bucket)
-    store.putMedia = (key,file) => putMedia(env,key,file)
+    store.mediaIssue = () => mediaIssue(mediaEnv)
+    store.putMedia = (key,file) => putMedia(mediaEnv,key,file)
     store.mailer = brevo(env, limit)
     const run = () => handle(
       req,

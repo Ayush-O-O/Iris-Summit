@@ -2,25 +2,39 @@ import {AwsClient} from 'aws4fetch'
 import {need} from '../api/roles.mjs'
 
 const types = {pdf:'application/pdf', jpg:'image/jpeg', jpeg:'image/jpeg', png:'image/png', webp:'image/webp'}
+const value = input => typeof input === 'string' ? input.trim() : ''
 function settings(env) {
-  const match = /^(?:https:\/\/)?s3\.([a-z0-9-]+)\.backblazeb2\.com\/?$/.exec(env.B2_ENDPOINT?.trim())
-  const bucket = env.B2_PUBLIC_BUCKET
-  need(match && /^[a-zA-Z0-9-]{6,50}$/.test(bucket || '') &&
-    bucket !== env.B2_PRIVATE_BUCKET && env.B2_PUBLIC_KEY_ID && env.B2_PUBLIC_KEY_ID !== env.B2_KEY_ID &&
-    env.B2_PUBLIC_APPLICATION_KEY && env.B2_PUBLIC_APPLICATION_KEY !== env.B2_APPLICATION_KEY,
-    'Check the public assets bucket and its separate B2 credentials.',503)
-  return {region:match[1],bucket}
+  const missing = ['B2_ENDPOINT','B2_PUBLIC_BUCKET','B2_PUBLIC_KEY_ID','B2_PUBLIC_APPLICATION_KEY']
+    .filter(k => !value(env[k]))
+  need(!missing.length, 'Missing Worker runtime settings: ' + missing.join(', ') + '. Save and deploy in Production.',503)
+  const match = /^(?:https:\/\/)?s3\.([a-z0-9-]+)\.backblazeb2\.com\/?$/i.exec(value(env.B2_ENDPOINT))
+  need(match,'Check B2_ENDPOINT. Use the S3 endpoint without a bucket path.',503)
+  const bucket = value(env.B2_PUBLIC_BUCKET)
+  const accessKeyId = value(env.B2_PUBLIC_KEY_ID)
+  const secretAccessKey = value(env.B2_PUBLIC_APPLICATION_KEY)
+  need(/^[a-zA-Z0-9-]{6,50}$/.test(bucket),'B2_PUBLIC_BUCKET must contain only the bucket name, without a URL or assets/ prefix.',503)
+  need(bucket.toLowerCase() !== value(env.B2_PRIVATE_BUCKET).toLowerCase(),
+    'B2_PUBLIC_BUCKET matches the private bucket. Use your separate public assets bucket.',503)
+  need(accessKeyId !== value(env.B2_KEY_ID),
+    'B2_PUBLIC_KEY_ID matches the private key ID. Use the new assets key ID and its matching application key.',503)
+  need(secretAccessKey !== value(env.B2_APPLICATION_KEY),
+    'B2_PUBLIC_APPLICATION_KEY matches the private key. Use the separate assets application key.',503)
+  need(accessKeyId !== secretAccessKey,'B2_PUBLIC_KEY_ID and B2_PUBLIC_APPLICATION_KEY contain the same value. Check both fields.',503)
+  return {region:match[1].toLowerCase(),bucket,accessKeyId,secretAccessKey}
+}
+export function mediaIssue(env) {
+  try { settings(env); return '' }
+  catch (error) {return error.status===503 ? error.message : 'Check the public storage configuration.'}
 }
 function contentType(key) {
   const match = /^(?:[\w-]+\/)*[\w-]+(?:\.[\w-]+)*\.(pdf|jpe?g|png|webp)$/i.exec(key)
   return key.length<=300 && match && types[match[1].toLowerCase()]
 }
 async function object(env,key,method,body,send) {
-  const {region,bucket}=settings(env)
+  const {region,bucket,accessKeyId,secretAccessKey}=settings(env)
   const type=contentType(key)
   need(type,'Invalid media path.',400)
-  const client=new AwsClient({accessKeyId:env.B2_PUBLIC_KEY_ID,
-    secretAccessKey:env.B2_PUBLIC_APPLICATION_KEY,region,service:'s3',retries:0})
+  const client=new AwsClient({accessKeyId,secretAccessKey,region,service:'s3',retries:0})
   const req=await client.sign('https://s3.'+region+'.backblazeb2.com/'+bucket+'/assets/'+key,{
     method,body,redirect:'manual',signal:AbortSignal.timeout(20000),
     headers:method==='PUT'?{'Content-Type':type}:{},
@@ -30,7 +44,9 @@ async function object(env,key,method,body,send) {
 export async function putMedia(env,key,file,send=fetch) {
   need(file.size<=5242880,'Maximum public file size is 5 MB.',400)
   const res=await object(env,key,'PUT',await file.arrayBuffer(),send)
-  need(res.ok,'Public asset upload failed. Check the B2 assets key and prefix.',503)
+  need(res.status!==401 && res.status!==403,'Backblaze denied the upload. Check the assets key pair, bucket, write access and assets/ prefix.',503)
+  need(res.status!==404,'Backblaze could not find the public assets bucket. Check B2_PUBLIC_BUCKET and B2_ENDPOINT.',503)
+  need(res.ok,'Backblaze upload failed (HTTP '+res.status+').',503)
 }
 export async function media(req,env,ctx,cache=globalThis.caches?.default,send=fetch) {
   const url=new URL(req.url)

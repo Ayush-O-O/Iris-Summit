@@ -36,7 +36,7 @@ async function route(req,env,ctx){
     if(!get && (req.headers.get('origin')!==env.APP_ORIGIN || req.headers.get('x-iris')!=='portal'))return json({error:'Invalid request origin or header.'},403)
     if(path==='/api/file' && !get)return json({error:'GET required'},405)
     if(path==='/api/account' && get)return json({error:'POST required'},405)
-    return withCookies(req,()=>path==='/api/account'?account(req):portal(req, {privateR2:env.IRIS_DOCUMENTS}))
+    return withCookies(req,()=>path==='/api/account'?account(req):portal(req, {privateR2:env.IRIS_DOCUMENTS, mediaEnv:env}))
   }
   if(!get && req.method!=='HEAD')return new Response(null,{status:405})
   if(path==='/portal/index.html'||path==='/portal/'){
