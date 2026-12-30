@@ -348,6 +348,7 @@ function App() {
   useEffect(() => {
     load('')
   }, [])
+  const [connected,connection] = useState(false)
   const readLive = useRef(null)
   const queued = useRef(false)
   const liveEvent = v?.role && v.role !== 'Visitor' ? v.event?.id : null
@@ -364,8 +365,9 @@ function App() {
   }, [v, modal, busy, refreshing, liveEvent])
   useEffect(() => {
     queued.current = false
+    connection(false)
     if (!liveEvent) return
-    return watchEvent(liveEvent, () => readLive.current?.())
+    return watchEvent(liveEvent, () => readLive.current?.(), globalThis.EventSource, connection)
   }, [liveEvent, v?.id, v?.role])
   useEffect(() => {
     if (!v || modal || busy || refreshing) return
@@ -499,7 +501,7 @@ function App() {
             : role === 'Visitor'
               ? 'Your IRIS journey.'
               : role
-  const primary = pages[priority[0]],
+  const primary = pages[tech ? 'System activity' : priority[0]],
     rows =
       current?.rows.filter((r) =>
         [r.title, r.meta, r.status, ...Object.values(r.details)]
@@ -712,7 +714,7 @@ function App() {
               ? buttons(
                   sec
                     ? pages['Event settings']?.buttons.slice(1)
-                    : primary?.buttons.slice(0, 1),
+                    : tech ? pages[role]?.buttons.slice(0,1) : primary?.buttons.slice(0, 1),
                 )
               : buttons(current.buttons)}
             <button aria-label="Refresh" title="Refresh" disabled={refreshing} onClick={() => load()}>
@@ -755,7 +757,7 @@ function App() {
                 </section>
               ))}
             </div>
-            {(tech || sec) && <Capacity local={v.local} />}
+            {tech && <Capacity key={scope()} query={scope()} connected={connected} />}
             <div className="split">
               <div>
                 {sec ? (
@@ -861,6 +863,7 @@ function App() {
           </>
         ) : (
           <>
+            {tech && page === 'Infrastructure' && <Capacity key={scope()} query={scope()} connected={connected} />}
             {page === 'My profile' && (
               <section>
                 <button
@@ -872,6 +875,7 @@ function App() {
               </section>
             )}
             <section>
+              {page === 'Infrastructure' && <h2>Manual allowances</h2>}
               <div className="tools">
                 <input
                   type="search"
@@ -889,8 +893,8 @@ function App() {
               {!rows.length && (
                 <div className="empty">
                   <Icon i={icon(page)} />
-                  <h3>{search ? 'No matches' : 'No records yet'}</h3>
-                  <p>{search ? 'Try a different search.' : current.hint}</p>
+                  <h3>{search ? 'No matches' : page === 'Infrastructure' ? 'No manual allowances' : 'No records yet'}</h3>
+                  <p>{search ? 'Try a different search.' : page === 'Infrastructure' ? 'Use Record allowance for billing limits you track yourself.' : current.hint}</p>
                 </div>
               )}
               {rows.length > limit && (

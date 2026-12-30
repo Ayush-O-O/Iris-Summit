@@ -177,7 +177,7 @@ export async function handle(
       }
       if (action.startsWith('manual:')) need(action === 'manual:Paid', 'Unavailable during staging.')
       if (meta) need(['design','publishAsset','profile','paper','fix','register','manual:Paid','reserve'].includes(action)
-        || /^(fixManual|payment):/.test(action), 'This file type is unavailable during staging.')
+        || /^(fixManual|payment):/.test(action) || (portal.view.tech && /^record(:|$)/.test(action)), 'This file type is unavailable during staging.')
     }
     const expected = Number(data.get('rev'))
     const fresh = store.register && data.get('key') === 'register' &&

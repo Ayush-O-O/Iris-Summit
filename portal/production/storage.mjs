@@ -15,6 +15,9 @@ export function storage(env, bucket) {
     return res.json()
   }
   return {
+    telemetry: (identity,event) => rpc('telemetry', {
+      subject_id: identity.subject, requested_event:event,
+    }),
     revision: () => rpc('revision'),
     load: (identity, event) => rpc('scope', {
       subject_id: identity.subject, verified_email: identity.email,

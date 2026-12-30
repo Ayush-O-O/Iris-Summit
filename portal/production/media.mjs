@@ -41,6 +41,11 @@ async function object(env,key,method,body,send) {
   })
   return send(req)
 }
+export async function headMedia(env,key,send=fetch) {
+  const res=await object(env,key,'HEAD',undefined,send)
+  need(res.ok,'Asset metadata unavailable.',503)
+  return res
+}
 export async function putMedia(env,key,file,send=fetch) {
   need(file.size<=5242880,'Maximum public file size is 5 MB.',400)
   const res=await object(env,key,'PUT',await file.arrayBuffer(),send)

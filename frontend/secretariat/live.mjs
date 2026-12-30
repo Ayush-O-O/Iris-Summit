@@ -1,5 +1,5 @@
 // EventSource carries no role or record data. Reconnect with fresh cookies.
-export function watchEvent(id,refresh,Source=globalThis.EventSource){
+export function watchEvent(id,refresh,Source=globalThis.EventSource,connected=()=>{}){
   if(!id || !Source)return
   let source, retry, pending, closed=false, delay=3000
   const schedule=()=>{
@@ -10,13 +10,15 @@ export function watchEvent(id,refresh,Source=globalThis.EventSource){
     if(closed)return
     const current=source=new Source('/api/live?event='+encodeURIComponent(id))
     current.addEventListener('ready',()=>{
-      if(current!==source)return
+      if(closed || current!==source)return
+      connected(true)
       delay=3000
       schedule() // catch writes made between the last read and the successful join
     })
     current.addEventListener('refresh',()=>{if(current===source)schedule()})
     current.onerror=()=>{
       if(closed || current!==source)return
+      connected(false)
       current.close()
       source=null
       retry=setTimeout(connect,delay+Math.random()*1000)

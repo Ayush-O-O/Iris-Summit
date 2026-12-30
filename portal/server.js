@@ -1,3 +1,4 @@
+import { telemetry } from './production/telemetry.mjs'
 import { live } from './production/live.mjs'
 import { putMedia, mediaIssue } from './production/media.mjs'
 import { b2Bucket } from './production/b2.mjs'
@@ -78,6 +79,11 @@ async function serve(req, privateR2, mediaEnv = process.env) {
     const bucket = hasB2 ? b2Bucket(mediaEnv) :
       privateR2 ? privateObjects(privateR2) : privateBucket(env)
     const store = storage(env, bucket)
+    if (new URL(req.url).pathname === '/api/telemetry') {
+      need(req.method === 'GET' && req.headers.get('x-iris') === 'portal')
+      await limit('tech-read',identity.subject,10,60)
+      return await telemetry(req,mediaEnv,identity,store,requireRedis())
+    }
     store.mediaIssue = () => mediaIssue(mediaEnv)
     store.putMedia = (key,file) => putMedia(mediaEnv,key,file)
     store.mailer = brevo(env, limit)

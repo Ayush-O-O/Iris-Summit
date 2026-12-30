@@ -39,11 +39,11 @@ async function route(req,env,ctx){
       }
       return json(await cachedSeats(redis,env.SUPABASE_URL,publicCounts,job=>ctx.waitUntil(job)))
     }
-    if(!['/api/account','/api/portal','/api/file','/api/live'].includes(path))return json({error:'Not found'},404)
+    if(!['/api/account','/api/portal','/api/file','/api/live','/api/telemetry'].includes(path))return json({error:'Not found'},404)
     if(!env.SUPABASE_SECRET_KEY || !env.SUPABASE_PUBLISHABLE_KEY || !env.UPSTASH_REDIS_REST_URL || !env.UPSTASH_REDIS_REST_TOKEN)
       return json({error:'Configure Supabase and Redis runtime secrets.'},503)
     if(!get && (req.headers.get('origin')!==env.APP_ORIGIN || req.headers.get('x-iris')!=='portal'))return json({error:'Invalid request origin or header.'},403)
-    if((path==='/api/file'||path==='/api/live') && !get)return json({error:'GET required'},405)
+    if((path==='/api/file'||path==='/api/live'||path==='/api/telemetry') && !get)return json({error:'GET required'},405)
     if(path==='/api/account' && get)return json({error:'POST required'},405)
     return withCookies(req,()=>path==='/api/account'?account(req):portal(req, {privateR2:env.IRIS_DOCUMENTS, mediaEnv:env}))
   }

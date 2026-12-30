@@ -1,148 +1,66 @@
-import React, { useState, useEffect } from 'react'
-import { valid, status } from './capacity.mjs'
-const key = 'iris.amplify.basic'
-const fmt = (n) => Number(n.toFixed(3)).toLocaleString()
-function saved() {
-  try {
-    return JSON.parse(localStorage.getItem(key))
-  } catch {
-    return null
-  }
+import React, {useEffect,useState} from 'react'
+
+const bytes = n => n < 1024 ? n+' B' : n < 1048576 ? (n/1024).toFixed(1)+' KiB' : (n/1048576).toFixed(2)+' MiB'
+const fmt = n => n.toLocaleString('en-IN')
+const time = at => new Date(at).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',second:'2-digit',timeZone:'Asia/Kolkata'})+' IST'
+const labels={ok:'Checked',empty:'No sample',setup:'Setup',failed:'Check failed',denied:'Access denied',off:'Polling',info:'Recorded',none:'No record',stale:'Stale'}
+function Reading({name,state='ok',value,children}){
+ return <div className="reading">
+   <div><b>{name}</b><span data-health={state}>{labels[state]}</span></div>
+   <strong>{value}</strong>
+   <p>{children}</p>
+ </div>
 }
-export default function Capacity({ local }) {
-  const [now, tick] = useState(Date.now),
-    [reading, set] = useState(saved),
-    [open, show] = useState(false),
-    [error, warn] = useState(''),
-    [busy, wait] = useState(false)
-  const url =
-    import.meta.env.VITE_CAPACITY_ENDPOINT || (local ? '/api/capacity' : '')
-  const current = valid(reading, now),
-    h = current ? reading.hours : null
-  const date = new Date(now),
-    reset = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 1))
-  useEffect(() => {
-    const timer = setInterval(() => tick(Date.now()), 60000)
-    return () => clearInterval(timer)
-  }, [])
-  function update(r, source) {
-    const time = Date.now()
-    if (!valid(r, time)) throw Error()
-    const entry = { hours: r.hours, at: r.at, source }
-    set(entry)
-    tick(time)
-    warn('')
-    show(false)
-    try {
-      localStorage.setItem(key, JSON.stringify(entry))
-    } catch {
-      warn('This reading could not be saved on this device.')
-    }
+
+export default function Capacity({query,connected}){
+ const [result,set]=useState(null),[error,warn]=useState(''),[busy,wait]=useState(true),[tick,next]=useState(0)
+ useEffect(()=>{
+  let controller,closed=false
+  async function refresh(){
+   if(controller||closed)return
+   controller=new AbortController()
+   const timer=setTimeout(()=>controller?.abort(),14000)
+   wait(true)
+   const start=performance.now()
+   try{
+    const res=await fetch('/api/telemetry?'+query,{headers:{'X-Iris':'portal'},cache:'no-store',signal:controller.signal})
+    if(!res.ok)throw Object.assign(Error(),{status:res.status})
+    const data=await res.json()
+    if(!data.counts||!data.at)throw Error()
+    if(!closed){set({...data,elapsed:Math.round(performance.now()-start)});warn('')}
+   }catch(e){
+    if(closed)return
+    if([401,403].includes(e.status))set(null)
+    warn(e.status===403?'Technical access is required for this event.':e.status===401?'Sign in again to view readings.':e.status===429?'Too many checks. Wait one minute.':'Readings could not be refreshed.')
+   }finally{
+    clearTimeout(timer)
+    controller=null
+    if(!closed)wait(false)
+   }
   }
-  async function refresh() {
-    wait(true)
-    try {
-      const res = await fetch(url, {
-        cache: 'no-store',
-        credentials: 'same-origin',
-        signal: AbortSignal.timeout(12000),
-      })
-      if (!res.ok) throw Error()
-      update(await res.json(), 'AWS')
-    } catch {
-      warn('AWS refresh failed. Any saved reading is unchanged.')
-    } finally {
-      wait(false)
-    }
-  }
-  return (
-    <section className="capacity">
-      <div className="capRow">
-        <h2>Amplify · BCU monitor</h2>
-        <strong
-          aria-live="polite"
-          data-level={h >= 80 ? 'high' : h >= 50 ? 'warn' : ''}
-        >
-          {current ? status(h) : 'Unavailable'}
-        </strong>
-      </div>
-      <p>
-        Basic plan · All backend branches · Resets{' '}
-        {reset.toLocaleDateString('en-GB', {
-          month: 'short',
-          day: 'numeric',
-          timeZone: 'UTC',
-        })}{' '}
-        UTC
-      </p>
-      <div className="capRow">
-        <b>{current ? fmt(h) : '—'} / 100 BCU-hours</b>
-        <span>
-          {current
-            ? fmt(Math.max(0, 100 - h)) + ' remaining'
-            : 'No reading this month'}
-        </span>
-      </div>
-      {current && (
-        <progress
-          aria-label="Monthly BCU-hours used"
-          max="100"
-          value={Math.min(h, 100)}
-        />
-      )}
-      <p>Target 50 BCU-hours · Critical at 80</p>
-      <div className="capRow">
-        <span>
-          {current
-            ? reading.source +
-              ' · ' +
-              new Date(reading.at).toLocaleString() +
-              (now - reading.at >= 86400000 ? ' · Stale' : '')
-            : url
-              ? 'Refresh to check AWS'
-              : 'AWS connection pending'}
-        </span>
-        {url && (
-          <button disabled={busy} onClick={refresh}>
-            {busy ? 'Checking…' : 'Refresh AWS'}
-          </button>
-        )}
-        <button
-          disabled={busy}
-          aria-expanded={open}
-          onClick={() => show(!open)}
-        >
-          {open ? 'Cancel' : 'Enter reading'}
-        </button>
-      </div>
-      {open && (
-        <form
-          onSubmit={(e) => {
-            e.preventDefault()
-            update(
-              {
-                hours: e.currentTarget.elements.hours.valueAsNumber,
-                at: Date.now(),
-              },
-              'Manual entry',
-            )
-          }}
-        >
-          <p>
-            Use “BCU-hours this month” from Database usage. Only enter the
-            number. Saved in this browser.
-          </p>
-          <code>aws amplifygen3 app get --app YOUR_APP</code>
-          <div className="capRow">
-            <label>
-              BCU-hours{' '}
-              <input name="hours" type="number" min="0" step="any" required />
-            </label>
-            <button className="outline">Save reading</button>
-          </div>
-        </form>
-      )}
-      {error && <p role="alert">{error}</p>}
-    </section>
-  )
+  refresh()
+  const id=setInterval(()=>{if(!document.hidden)refresh()},60000)
+  return ()=>{closed=true;controller?.abort();clearInterval(id)}
+ },[query,tick])
+ const {counts:c,cache,mail,assets,privateFiles,worker}=result||{}
+ return <section className="monitor" aria-label="Service readings" aria-busy={busy}>
+  <div className="monitor-head">
+   <div><h2>Service readings</h2><p aria-live="polite">{result?'Checked '+time(result.at)+' · Every minute':busy?'Checking services…':'No current readings'}</p></div>
+   <button className="outline" onClick={()=>next(n=>n+1)} disabled={busy}>{busy?'Checking…':'Refresh readings'}</button>
+  </div>
+  {error&&<p role="alert">{error} {result&&'Showing the last successful check.'}</p>}
+  {busy&&!result&&<div className="refresh-rows" role="status"><div/><div/><div/></div>}
+  {result&&<div className="reading-grid">
+   <Reading name="Supabase · Database" value={bytes(c.dbBytes)}>Project size · {fmt(c.rows)} event records · {result.databaseMs} ms</Reading>
+   <Reading name="Supabase · Auth" value={c.linked+' / '+c.members+' linked'}>Active members · {c.pending} pending invitations</Reading>
+   <Reading name="Private Realtime" state={connected?'ok':'off'} value={connected?'Connected':'Every 60 seconds'}>{fmt(c.signals)} event signals in 24 hours</Reading>
+   <Reading name="Backblaze · Private" state={privateFiles.state} value={bytes(c.privateBytes)}>{c.privateCount} referenced files · {c.proofs} registration proofs · {c.papers} submitted papers{privateFiles.state==='failed'?' · Sample file unreachable':''}</Reading>
+   <Reading name="Backblaze · Assets" state={assets.state} value={c.assets+' public '+(c.assets===1?'asset':'assets')}>{assets.state==='ok'?'Latest asset reachable · '+assets.ms+' ms':assets.state==='empty'?'No asset to check yet':'Check the assets bucket and key permissions.'}</Reading>
+   <Reading name="Upstash · Redis" state={cache.state} value={cache.state==='ok'?cache.ms+' ms':'Unavailable'}>{cache.state==='ok'?fmt(cache.keys)+' database keys · Ping and key count':'Check the Redis connection and permissions.'}</Reading>
+   <Reading name="Brevo · Email" state={mail.state} value={mail.state==='ok'?fmt(mail.delivered)+' delivered':'Stats unavailable'}>{mail.state==='ok'?fmt(mail.requests)+' requests · Account, past day':'Check Brevo transactional email read access.'}</Reading>
+   <Reading name="Cloudflare · Worker" state={worker.state} value={worker.state==='ok'?fmt(worker.requests)+' requests':result.elapsed+' ms'}>{worker.state==='ok'?fmt(worker.errors)+' errors · '+fmt(worker.subrequests)+' subrequests · 24 hours':'Full dashboard check time · '+(worker.state==='setup'?'Connect Analytics for request totals.':'Analytics unavailable.')}</Reading>
+   <Reading name="Recovery" state={result.backup?'info':'none'} value={result.backup||'No backup logged'}>Latest manual backup record · Restore verification is separate.</Reading>
+  </div>}
+  {result&&<p className="monitor-note">B2 checks read metadata for one file per bucket. Totals cover event references and member photos. {fmt(c.actions)} event actions in 24 hours.</p>}
+ </section>
 }

@@ -28,6 +28,7 @@ export function b2Bucket(env, send = fetch) {
     return response
   }
   return {
+    head: key => request(key, 'HEAD'),
     get: key => request(key, 'GET'),
     put: (key, bytes) => request(key, 'PUT', bytes),
   }

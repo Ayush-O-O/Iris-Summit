@@ -362,7 +362,7 @@ export function workspace(rows, user, scope = {}, now = Date.now()) {
     act(assets, 'publishAsset', 'Upload public asset', [text, file('PDF, JPEG, PNG or WebP · up to 5 MB', false, 'media')], v => {
       const ext = {'application/pdf':'pdf','image/png':'png','image/jpeg':'jpg','image/webp':'webp'}[v.file.type]
       check(ext, 'Select a PDF, JPEG, PNG or WebP.')
-      add('PublicAsset', {title:v.title, objectKey:v.file.key + '.' + ext})
+      add('PublicAsset', {title:v.title, size:v.file.size, objectKey:v.file.key + '.' + ext})
     })
     for(const a of items('PublicAsset').reverse()) {
       const r = row(assets,a.title,date(a.at),'Public asset')
@@ -1742,7 +1742,7 @@ export function workspace(rows, user, scope = {}, now = Date.now()) {
         x.category + ' · ' + (x.due || date(x.at)),
         x.status,
         { Details: x.details, Contact: x.contact },
-        x.file,
+        x.file, tech,
       )
       act(r, 'record:' + x.id, 'Edit record', fields(x), (v) =>
         edit(x, { ...v, file: v.file || x.file }),
@@ -1880,7 +1880,7 @@ export function workspace(rows, user, scope = {}, now = Date.now()) {
     if (tech) {
       const p = page(
         'Infrastructure',
-        'Usage readings are entered manually. Attachment totals cover loaded records.',
+        'Service checks and manually recorded billing limits.',
       )
       const services = [
         'Database',
@@ -1891,6 +1891,10 @@ export function workspace(rows, user, scope = {}, now = Date.now()) {
         'Realtime',
         'CDN',
         'Backend',
+        'Cloudflare Workers',
+        'Backblaze private files',
+        'Backblaze public assets',
+        'Backups',
       ]
       act(
         p,
@@ -1907,19 +1911,21 @@ export function workspace(rows, user, scope = {}, now = Date.now()) {
           add('Quota', { ...v, e: null })
         },
       )
-      for (const t of services) {
-        const x = rows
-          .filter((r) => r.kind === 'Quota' && r.service === t)
-          .at(-1)
-        if (!x) {
-          row(p, t, 'No telemetry source', 'Unavailable')
-          continue
-        }
-        const n = Math.round((x.used * 100) / x.limit)
+      // Keep different units separate (e.g. Redis commands and storage).
+      const latest = new Map()
+      for (const x of rows) {
+        if (x.kind !== 'Quota' || !services.includes(x.service) || !x.unit ||
+            !(x.limit>0) || !Number.isFinite(x.used)) continue
+        const key = x.service + '/' + x.unit.trim().toLowerCase()
+        if (!latest.has(key) || x.at >= latest.get(key).at) latest.set(key,x)
+      }
+      for (const x of [...latest.values()].sort((a,b)=>b.at-a.at)) {
+        const t = x.service
+        const n = Math.floor((x.used * 1000) / x.limit)/10
         const r = row(
           p,
           t,
-          x.used / 100 + ' / ' + x.limit / 100 + ' ' + x.unit,
+          x.used / 100 + ' / ' + x.limit / 100 + ' ' + x.unit + ' · ' + date(x.at),
           n +
             '% · ' +
             (n >= 90 ? 'Critical' : n >= 70 ? 'Warning' : 'Within allowance'),
@@ -1933,17 +1939,8 @@ export function workspace(rows, user, scope = {}, now = Date.now()) {
       )
       for (const a of items('Audit').slice(-100).reverse())
         row(activity, a.action, a.role, date(a.at))
-      const filesUsed = new Map(
-        rows.filter((x) => x.file).map((x) => [x.file.key, x.file.size]),
-      )
-      metric('Stored attachments', filesUsed.size, 'Referenced files')
-      metric(
-        'File volume',
-        ([...filesUsed.values()].reduce((n, m) => n + m, 0) / 1048576).toFixed(
-          2,
-        ) + ' MB',
-        'Referenced files',
-      )
+      metric('Open incidents',items('Record').filter(x=>x.role===IT && x.category==='Incident' && x.status!=='Completed').length,'Technical operations')
+      metric('Pending invitations',items('Invitation').filter(x=>x.status==='Pending').length,'Awaiting activation')
       metric(
         'Open tickets',
         items('Ticket').filter((t) => t.status === 'Open').length,
@@ -2107,7 +2104,7 @@ export function workspace(rows, user, scope = {}, now = Date.now()) {
                   : sp
                     ? ['Sponsorship', 'Partners']
                     : tech
-                      ? ['Infrastructure', role, 'Support', 'Audit log']
+                      ? ['Infrastructure', role, 'Support', 'Account support', 'System activity', 'Audit log']
                       : staff
                         ? [role, 'Tasks']
                         : ['All events', 'My registration', 'CA applications']
