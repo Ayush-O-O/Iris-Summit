@@ -29,6 +29,13 @@ export function storage(env, bucket) {
         409,
       ),
     get: async (key) => (await bucket.get(key))?.body,
-    put: (key, file) => bucket.put(key, file.stream()),
+    put: async (key, file) => bucket.put(key, await file.arrayBuffer()),
+  }
+}
+
+export function privateObjects(bucket) {
+  return {
+    get: key => bucket.get('portal/' + key),
+    put: (key, body) => bucket.put('portal/' + key, body),
   }
 }

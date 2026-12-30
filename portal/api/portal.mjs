@@ -1,3 +1,4 @@
+import {titles, wording, validateLayout} from './designs.mjs'
 import {
   secret,
   roles,
@@ -1739,6 +1740,30 @@ export function workspace(rows, user, scope = {}, now = Date.now()) {
       'Documents',
       'Print issued letters and certificates or save them as PDF.',
     )
+    const designs = items('DocumentDesign').filter(d => d.type !== 'Retired')
+    const designFor = type => designs.find(d => d.type === type)
+    if (role === 'Founder') {
+      act(docs, 'design', 'Manage templates', [
+        F('type', 'Document type', Object.keys(titles)),
+        file('Artwork', true, 'image'),
+        F('layout', 'Field placement', 'textarea'),
+        F('body', 'Approved text', 'textarea'),
+      ], v => {
+        const prior = designFor(v.type)
+        const layout = validateLayout(v.layout, v.type)
+        check(layout, 'Check the field positions and recipient size.')
+        const artwork = v.file || prior?.file
+        const design = { type:v.type, file:artwork, layout, body:v.body }
+        if(prior) edit(prior, design)
+        else add('DocumentDesign', design)
+      })
+      docs.designs = designs.map(d => {
+        if(d.file) files.set(d.file.key, {...d.file, documentArt:true})
+        return {type:d.type, layout:d.layout, body:d.body, file:d.file}
+      })
+      for(const d of designs) act(docs, 'defaultDesign:'+d.id, 'Reset '+d.type+' template', [],
+        () => edit(d,{type:'Retired',file:null}), true)
+    }
     const types = ch
       ? ['CA appointment', ...(ended ? ['CA completion'] : [])]
       : bh
@@ -1760,19 +1785,18 @@ export function workspace(rows, user, scope = {}, now = Date.now()) {
                 ? m.roles.some(isOC)
                 : true,
       )
+      const standard = !!titles[type]
+      const design = designFor(type)
       act(
         docs,
         'issue:' + type,
         'Issue ' + type,
         [
           F('user', 'Recipient', people(group)),
-          F(
-            'body',
-            'Document text · use {name} and {event}',
-            'textarea',
-            event.templates?.[type],
-          ),
-          F('sign', 'Signatory'),
+          ...(standard ? [] : [
+            F('body', 'Document text · use {name} and {event}', 'textarea', event.templates?.[type]),
+            F('sign', 'Signatory'),
+          ]),
         ],
         (v) => {
           check(
@@ -1784,13 +1808,17 @@ export function workspace(rows, user, scope = {}, now = Date.now()) {
             ),
             'Already issued',
           )
-          edit(event, { templates: { ...event.templates, [type]: v.body } })
+          if (standard) {
+            v.body = design?.body || wording[type]
+            v.sign = 'Harsh Aditya & Vaibhavi Singh'
+          } else edit(event, { templates: { ...event.templates, [type]: v.body } })
           add('Document', {
             ...v,
             type,
-            body: v.body
-              .replaceAll('{name}', () => name(v.user))
-              .replaceAll('{event}', () => event.name),
+            ...(standard ? {edition:event.name, artwork:design?.file, layout:design?.layout, styled:true} : {}),
+            body: v.body.replace(/[{](name|event|roles)[}]/g, (_, field) =>
+              field === 'name' ? name(v.user) : field === 'event' ? event.name :
+              group.find(m => m.user === v.user).roles.filter(isOC).join(', ')),
             role,
             recipient: name(v.user),
           })
@@ -1807,6 +1835,10 @@ export function workspace(rows, user, scope = {}, now = Date.now()) {
         Signatory: x.sign,
         Office: x.role,
       })
+      if(x.styled) {
+        if(x.artwork) files.set(x.artwork.key,{...x.artwork, documentArt:true})
+        r.design = {edition:x.edition, artwork:x.artwork, layout:x.layout}
+      }
       r.print = true
     }
   }

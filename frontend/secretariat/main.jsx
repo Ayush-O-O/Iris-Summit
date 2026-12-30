@@ -1,3 +1,4 @@
+import { DocumentView, Designer } from './Documents'
 import Capacity from './Capacity.jsx'
 import React, { useState } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -910,6 +911,8 @@ function App() {
             </>
           ) : modal.change ? (
             <Login change={pages["My profile"].rows[0].meta} done={() => location.reload()} />
+          ) : modal.doc?.design ? (
+            <DocumentView record={modal.doc} fileUrl={fileUrl}/>
           ) : modal.doc ? (
             <div className="letter">
               <img className="seal" src={logo} alt="" />
@@ -936,12 +939,14 @@ function App() {
                 <p>Confirm this action for the selected record?</p>
               )}
               {modal.key === 'invite' && <p>New invitees will receive their assigned positions and a link to the portal by email.</p>}
-              {modal.fields.map((f) => (
+              {modal.key === 'design' ? (
+                <Designer designs={pages.Documents.designs} edition={event.name} fileUrl={fileUrl}/>
+              ) : modal.fields.map((f) => (
                 <Field f={f} key={f.key} />
               ))}
               {error && <p role="alert">{error}</p>}
               <button className={modal.danger ? 'primary danger' : 'primary'} disabled={busy}>
-                {busy ? 'Saving…' : modal.title}
+                {busy ? 'Saving…' : modal.key === 'design' ? 'Save template' : modal.title}
               </button>
             </form>
           )}

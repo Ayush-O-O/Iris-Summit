@@ -4,7 +4,7 @@ import {authClient,verifiedIdentity} from './auth.mjs'
 import { AwsClient } from 'aws4fetch'
 import { cachedView } from './production/cache.mjs'
 import { limit, validOrigin, requireRedis } from '../lib/security'
-import { storage } from './production/storage.mjs'
+import { storage, privateObjects } from './production/storage.mjs'
 import { handle, failure, json } from './api/service.mjs'
 import { need } from './api/roles.mjs'
 
@@ -42,14 +42,14 @@ function privateBucket(env) {
       request(key, 'PUT', await new Response(stream).arrayBuffer()),
   }
 }
-export async function portal(req) {
+export async function portal(req, context) {
   const start = Date.now()
-  const response = await serve(req)
+  const response = await serve(req, context?.privateR2)
   console.info(JSON.stringify({event:'iris_portal', method:req.method,
     route:new URL(req.url).pathname, status:response.status, ms:Date.now()-start}))
   return response
 }
-async function serve(req) {
+async function serve(req, privateR2) {
   const env = process.env
   try {
     if (
@@ -64,7 +64,7 @@ async function serve(req) {
     if (req.method === 'POST') need(validOrigin(req))
     const identity = await verifiedIdentity(authClient(env, await cookies()))
     if (req.method === 'POST') await limit('portal-write', identity.subject, 50, 60)
-    const store = storage(env, privateBucket(env))
+    const store = storage(env, privateR2 ? privateObjects(privateR2) : privateBucket(env))
     store.mailer = brevo(env, limit)
     const run = () => handle(
       req,

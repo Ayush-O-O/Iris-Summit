@@ -15,7 +15,8 @@ export function connect(rows, identity, first) {
         kind: 'User',
         id,
         email,
-        name: name || email.split('@')[0],
+        name: name || rows.find(r => r.kind === 'Invitation' && r.email === email &&
+          r.status === 'Pending')?.name || email.split('@')[0],
         login: code('U', id),
         status: 'Active',
       }
@@ -137,7 +138,7 @@ export async function handle(
   const revision = rev + (changed.length ? 1 : 0)
   if (url.pathname === '/api/file') {
     const f = portal.files.get(url.searchParams.get('key'))
-    need(f)
+    need(f && (process.env.IRIS_WORKER_STAGE !== '1' || f.documentArt))
     const body = await store.get(f.key)
     need(body, 'File unavailable', 404)
     return new Response(body, {
@@ -164,7 +165,7 @@ export async function handle(
       meta = await uploadInfo(file)
     if (process.env.IRIS_WORKER_STAGE === '1') {
       const action = String(data.get('key') || '')
-      need(!file?.size && !/^(register$|manual:|fix$|payment:)/.test(action), 'Uploads and registrations are closed during staging.')
+      need((!file?.size || action === 'design') && !/^(register$|manual:|fix$|payment:)/.test(action), 'Only document artwork uploads are enabled during staging.')
     }
     const expected = Number(data.get('rev'))
     const fresh = store.register && data.get('key') === 'register' &&

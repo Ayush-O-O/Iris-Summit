@@ -9,7 +9,7 @@ Use the cloudflare-staging branch only. The Worker is separate from the Next.js 
 3. STAGING_PASSWORD should be a unique random ASCII password of at least 16 characters, distinct from any IRIS or provider password. Browser username is iris. This protects the staging preview. IRIS sign-in is separate.
 4. Supply SUPABASE_PUBLISHABLE_KEY and SUPABASE_SECRET_KEY for the existing IRIS-MUN project and UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN for a test rate limiter. Use the exact secret names. Keep Redis view caching off. The Founder already exists. Do not set IRIS_OWNER for this existing database.
 5. Verify the address matches APP_ORIGIN in wrangler.jsonc. If different, correct APP_ORIGIN before testing sign-in. Open /portal in a private browser. Test with an existing staff account. The DB is shared with the working portal, so changes persist. Do not use real delegate data. The current email templates still use the Supabase project Site URL. Change it only after verifying the hosted address.
-6. Waitlist, registration, uploads, file downloads and contributions are closed on this Worker. Only use staging for internal tests. Live email, sessions, cross-device updates, CPU limits, backups and rollback need hosted verification. Do not promote this branch to main.
+6. Waitlist, registration, contributions and general file transfers remain closed. Only authorised document artwork can be uploaded or fetched. Only use staging for internal tests. Live email, sessions, cross-device updates, CPU limits, backups and rollback need hosted verification. Do not promote this branch to main.
 
 ## Local checks and rollback
 
@@ -28,3 +28,9 @@ After deployment, use the address shown under Domains. With the staging password
 Set BREVO_API_KEY as a Worker runtime secret for Brevo transactional email. Use a Brevo API key, never an SMTP password. Verify iris.summit.27@gmail.com as a sender in that account. No database migration is needed. Pending invitations created before this change need an explicit Resend invitation. Existing users with access receive the usual in-app membership update.
 
 After adding a controlled test address, check Members for the send result. Check delivery queries Brevo for the latest attempt. Accepted means Brevo queued the email. Delivered means the recipient server accepted it. Neither proves inbox placement. If the outcome is unknown, inspect Brevo transactional logs before resending. The invitation contains no credentials. Arrange staging access separately for trusted testers only. Use Activate and Send or resend code to request the separate Supabase OTP.
+
+## Private document designs
+
+Create a private R2 bucket for staging. Keep public access off. Bind it to the Worker as IRIS_DOCUMENTS. For repeatable Git deployments, set IRIS_DOCUMENT_BUCKET in Workers Builds build variables to the existing bucket name. The Cloudflare build writes that binding to the temporary checkout. Do not store access keys in source. Keep the same bucket for existing editions. Back up the portal/ prefix along with the database. When the binding is absent, the existing server-side R2 credentials are used if configured. The built-in document designs work without storage.
+
+Founder → Documents → Manage templates. Upload a blank PNG, JPEG or WebP, select each field and place it by clicking the preview. Zero size hides an optional field. Save the design separately per type and event. Issuers select a recipient under the role that owns that document. CA completion requires a finished event. New issues retain their artwork key, content, date and layout. Historical documents retain the previous rendering. The two names are illustrative lettering only. They do not assert individual approvals or cryptographic signatures.
