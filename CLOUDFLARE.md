@@ -16,3 +16,9 @@ Use the cloudflare-staging branch only. The Worker is separate from the Next.js 
 Run npm ci, npm run build:cf and npx wrangler deploy --dry-run. Run node --test portal/tests/*.mjs. For local Next.js development see README.md. The Worker does not require a Next.js build.
 
 To stop staging, remove the staging password secret and verify the 503 response, or disable the staging route. Roll back only to a known protected version. Stopping the Worker does not revert shared database writes.
+
+## First deployment checks
+
+Open Deployments and check that the new build shows cloudflare-staging. A previous main build can still show a missing build:cf script. Check that the new build runs both Vite builds and reaches the Wrangler upload.
+
+After deployment, use the address shown under Domains. With the staging password unset, the expected response is HTTP 503 with “Staging locked.” Once the password is configured, an unauthenticated request should receive HTTP 401. After entering the staging credentials, verify /portal loads and /portal/index.html redirects to /portal. If the portal reports missing runtime secrets, check the five settings above in the Worker runtime. Keep all secret values out of screenshots.
