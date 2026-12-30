@@ -1,0 +1,79 @@
+import { cookies } from 'next/headers'
+import {authClient,verifiedIdentity} from './auth.mjs'
+import { AwsClient } from 'aws4fetch'
+import { cachedView } from './production/cache.mjs'
+import { limit, validOrigin, requireRedis } from '../lib/security'
+import { storage } from './production/storage.mjs'
+import { handle, failure, json } from './api/service.mjs'
+import { need } from './api/roles.mjs'
+
+function privateBucket(env) {
+  async function request(key, method, body) {
+    need(
+      env.R2_ACCOUNT_ID &&
+        env.R2_PRIVATE_BUCKET &&
+        env.R2_ACCESS_KEY_ID &&
+        env.R2_SECRET_ACCESS_KEY,
+      'Private storage is not configured.',
+      503,
+    )
+    const client = new AwsClient({
+      accessKeyId: env.R2_ACCESS_KEY_ID,
+      secretAccessKey: env.R2_SECRET_ACCESS_KEY,
+      service: 's3',
+      region: 'auto',
+    })
+    const res = await client.fetch(
+      'https://' +
+        env.R2_ACCOUNT_ID +
+        '.r2.cloudflarestorage.com/' +
+        env.R2_PRIVATE_BUCKET +
+        '/portal/' +
+        encodeURIComponent(key),
+      { method, body },
+    )
+    need(res.ok, 'Object storage request failed.', 503)
+    return res
+  }
+  return {
+    get: (key) => request(key, 'GET'),
+    put: async (key, stream) =>
+      request(key, 'PUT', await new Response(stream).arrayBuffer()),
+  }
+}
+export async function portal(req) {
+  const start = Date.now()
+  const response = await serve(req)
+  console.info(JSON.stringify({event:'iris_portal', method:req.method,
+    route:new URL(req.url).pathname, status:response.status, ms:Date.now()-start}))
+  return response
+}
+async function serve(req) {
+  const env = process.env
+  try {
+    if (
+      !env.SUPABASE_PUBLISHABLE_KEY ||
+      !env.SUPABASE_SECRET_KEY ||
+      !env.SUPABASE_URL
+    )
+      return json(
+        { error: 'The IRIS portal is awaiting backend configuration.' },
+        503,
+      )
+    if (req.method === 'POST') need(validOrigin(req))
+    const identity = await verifiedIdentity(authClient(env, await cookies()))
+    if (req.method === 'POST') await limit('portal-write', identity.subject, 50, 60)
+    const store = storage(env, privateBucket(env))
+    const run = () => handle(
+      req,
+      store,
+      identity,
+      identity.email === env.IRIS_OWNER?.toLowerCase(),
+    )
+    if (env.IRIS_CACHE_EPOCH && req.method === 'GET' && new URL(req.url).pathname === '/api/portal')
+      return await cachedView(req, identity, store, requireRedis(), env.IRIS_CACHE_EPOCH, run)
+    return await run()
+  } catch (e) {
+    return failure(e)
+  }
+}

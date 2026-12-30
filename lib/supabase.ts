@@ -1,10 +1,11 @@
 import {committees as prism} from "../frontend/src/committees";
-import project from "./project.json";
+
 import {Failure} from "./security";
 import {z} from "zod";
-export const base=(process.env.SUPABASE_URL||project.url).replace(/\/$/,"");
-export const key=process.env.SUPABASE_PUBLISHABLE_KEY||project.publishableKey;
+export const base=(process.env.SUPABASE_URL||"").replace(/\/$/,"");
+export const key=process.env.SUPABASE_PUBLISHABLE_KEY||"";
 export async function sb(path:string,body?:unknown){
+ if(!base||!key)throw new Failure("Staging database not configured.",503);
  const r=await fetch(base+"/rest/v1/"+path,{method:body===undefined?"GET":"POST",headers:{apikey:key,"Content-Type":"application/json"},body:body===undefined?undefined:JSON.stringify(body),cache:"no-store",signal:AbortSignal.timeout(10000)});
  if(!r.ok){
   if(r.status===401||r.status===403)throw new Failure("Public service unavailable.",401);

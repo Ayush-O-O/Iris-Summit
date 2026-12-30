@@ -10,13 +10,18 @@
     "test": "node --import tsx --test tests/*.test.ts",
     "test:ui": "node tests/visual.mjs",
     "ui": "vite --config frontend/vite.config.mjs",
-    "build:ui": "vite build --config frontend/vite.config.mjs",
-    "test:teams": "npm run build:ui && node tests/team.mjs"
+    "build:ui": "vite build --config frontend/vite.config.mjs && node portal/build.mjs",
+    "test:teams": "npm run build:ui && node tests/team.mjs",
+    "build:cf": "npm run build:ui && node cloudflare/assets.mjs",
+    "deploy:cf": "wrangler deploy"
   },
   "dependencies": {
+    "@supabase/ssr": "^0.12.7",
+    "@supabase/supabase-js": "^2.121.0",
     "@upstash/ratelimit": "2.2.4",
     "@upstash/redis": "1.41.1",
     "aws4fetch": "^1.0.20",
+    "cookie": "1.1.1",
     "jsqr": "^1.4.0",
     "next": "16.5.3",
     "react": "19.3.1",
@@ -32,6 +37,7 @@
     "playwright-core": "1.66.1",
     "tsx": "4.23.16",
     "typescript": "5.9.3",
-    "vite": "8.4.6"
+    "vite": "8.4.6",
+    "wrangler": "4.177.0"
   }
 }

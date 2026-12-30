@@ -10,7 +10,7 @@ export const prod=()=>process.env.NODE_ENV==="production";
 export function requireRedis(){
  const a=process.env.UPSTASH_REDIS_REST_URL,b=process.env.UPSTASH_REDIS_REST_TOKEN,c=process.env.KV_REST_API_URL,d=process.env.KV_REST_API_TOKEN;
  const redis=a&&b?new Redis({url:a,token:b}):c&&d?new Redis({url:c,token:d}):null;
- if(!redis&&prod())throw new Failure("Server setup incomplete: Redis required.",503);
+ if(!redis&&(prod()||process.env.IRIS_WORKER_STAGE==='1'))throw new Failure("Server setup incomplete: Redis required.",503);
  return redis;
 }
 

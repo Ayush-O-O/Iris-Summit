@@ -1,0 +1,18 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name":"iris-staging",
+  "main":"cloudflare/worker.mjs",
+  "compatibility_date":"2026-06-01",
+  "compatibility_flags":["nodejs_compat"],
+  "workers_dev":true,
+  "preview_urls":false,
+  "alias":{"next/headers":"./cloudflare/cookies.mjs","next/server":"./cloudflare/server.mjs"},
+  "assets":{"directory":"./dist","binding":"ASSETS","run_worker_first":true,"html_handling":"none"},
+  "vars":{
+    "APP_ORIGIN":"https://iris-staging.ayushs-official-0.workers.dev",
+    "IRIS_AUTH_STAGE":"iris-reset",
+    "SUPABASE_URL":"https://welbavmpojawhgdcnqmr.supabase.co",
+    "IRIS_WORKER_STAGE":"1",
+    "NODE_ENV":"production"
+  }
+}

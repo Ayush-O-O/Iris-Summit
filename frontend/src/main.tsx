@@ -15,14 +15,13 @@ import {Prism} from './Prism'
 import {Chamber} from './Chamber'
 document.body.classList.toggle("team-page",/^\/teams(\.html)?\/?$/.test(location.pathname))
 const notices = {
-  "Delegate sign in":"Delegate accounts will open with registration. Join the interest list for IRIS Prism to hear when applications open.",
   "Before the summit": "Read your mandate. Find two reliable sources for your assigned position, write a one-minute opening statement and identify one compromise you could accept.",
   "On the floor": "Raise your placard to request the floor. Once recognised, address the chair, state your position and propose a specific change. Follow the chair’s instructions for motions and voting.",
   "School delegations": "Choose a faculty adviser, collect expressions of interest and note each student’s preferred role. Wait for eligibility and group registration details before making travel arrangements.",
 };
 function App(){
   const dialog=useRef<HTMLDialogElement>(null)
-  const [topic,setTopic]=useState<keyof typeof notices>("Delegate sign in")
+  const [topic,setTopic]=useState<keyof typeof notices>("Before the summit")
   const [expanded,setExpanded]=useState(false)
   function closeMenus(event?:MouseEvent){
     const target=event?.target
@@ -84,14 +83,14 @@ function App(){
   <a className="badge" href="/events">All events ↗</a>
   <a className="accent" href={register}>Register Now ↗</a>
 <details className="profile"><summary aria-label="Profile"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></summary>
-    <div className="drop"><button onClick={()=>show("Delegate sign in")}>Delegate sign in ↗</button><a href="/delegate-portal">Delegate Portal</a><a href="/prism#interest">Join interest list</a></div>
+    <div className="drop"><a href="/portal">Member sign in ↗</a><a href="/delegate-portal">Delegate Portal</a><a href="/prism#interest">Join interest list</a></div>
   </details>
 </header>
 {route==="/contact"?<Contact/>:route==="/delegate-portal"?<DelegatePortal/>:route==="/events"||(entry&&route!=="/prism")?<EventPage entry={entry}/>:route==="/sponsorship"||route==="/fundraiser"?<Support sponsor={route==="/sponsorship"}/>:route==="/about"?<About/>:route==="/campus-ambassador"?<Campus/>:route==="/teams"?<Teams/>:route==="/committees"?<Chamber/>:["/prism","/iris-prism","/event-01","/summit"].includes(route)?<Prism/>:<Home show={show}/>}
 <Footer/>
 <dialog ref={dialog} aria-labelledby="topic"><button id="close" aria-label="Close" onClick={()=>dialog.current?.close()}>×</button>
 <h2 id="topic">{topic}</h2><p>{notices[topic]}</p>
-{topic==="Delegate sign in"&&<a className="accent" href="/prism#interest" onClick={()=>dialog.current?.close()}>Explore IRIS Prism ↗</a>}</dialog>
+</dialog>
 </>
 }
 function Home({show}:{show:(key:keyof typeof notices)=>void}){

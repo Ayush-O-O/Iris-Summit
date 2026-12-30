@@ -2,6 +2,12 @@ import type { NextConfig } from "next";
 const config: NextConfig = {
   poweredByHeader: false,
   outputFileTracingIncludes: { "/*": ["./site/*.html"] },
+  async redirects() {
+    return [{ source: "/portal/index.html", destination: "/portal", permanent: false }];
+  },
+  async rewrites() {
+    return { beforeFiles: [{ source: "/portal", destination: "/portal/index.html" }] };
+  },
   async headers() {
     return [{
       source: "/:path*",

@@ -1,0 +1,18 @@
+# IRIS staging on Workers
+
+Use the cloudflare-staging branch only. The Worker is separate from the Next.js local dev server. It serves Vite assets and uses the portal and account handlers through a Workers adapter. There is no need to run SQL again.
+
+## Workers Builds
+
+1. In Workers & Pages create an application from GitHub. Limit access to Ayush-O-O/Iris-Summit. Choose cloudflare-staging as this Worker's production branch, not main. Use iris-staging as the Worker name, repository root as the root directory, npm run build:cf for build, and npx wrangler deploy for deploy. Disable other branch builds. Use Node 24.
+2. The first deploy stays locked (503) until a staging password is configured. Add runtime Secrets under Worker Settings, Variables and Secrets. Never put secrets in GitHub or the build command.
+3. STAGING_PASSWORD should be a unique random ASCII password of at least 16 characters, distinct from any IRIS or provider password. Browser username is iris. This protects the staging preview. IRIS sign-in is separate.
+4. Supply SUPABASE_PUBLISHABLE_KEY and SUPABASE_SECRET_KEY for the existing IRIS-MUN project and UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN for a test rate limiter. Use the exact secret names. Keep Redis view caching off. The Founder already exists. Do not set IRIS_OWNER for this existing database.
+5. Verify the address matches APP_ORIGIN in wrangler.jsonc. If different, correct APP_ORIGIN before testing sign-in. Open /portal in a private browser. Test with an existing staff account. The DB is shared with the working portal, so changes persist. Do not use real delegate data. The current email templates still use the Supabase project Site URL. Change it only after verifying the hosted address.
+6. Waitlist, registration, uploads, file downloads and contributions are closed on this Worker. Only use staging for internal tests. Live email, sessions, cross-device updates, CPU limits, backups and rollback need hosted verification. Do not promote this branch to main.
+
+## Local checks and rollback
+
+Run npm ci, npm run build:cf and npx wrangler deploy --dry-run. Run node --test portal/tests/*.mjs. For local Next.js development see README.md. The Worker does not require a Next.js build.
+
+To stop staging, remove the staging password secret and verify the 503 response, or disable the staging route. Roll back only to a known protected version. Stopping the Worker does not revert shared database writes.

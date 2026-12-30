@@ -80,6 +80,6 @@ export function Contact(){
 }
 export function DelegatePortal(){
  return <main className="irisDesk"><section className="correspond deskHead"><div><small>IRIS Summit　/　Delegate access</small><h1>Delegate <i>Portal</i></h1>
- <p>Delegate sign-in will open with registration. Your personal committee and portfolio details will be available after you sign in.</p>
- <div className="actions"><a href="/prism#interest" className="accent">Join Prism interest list ↗</a><a href="/contact" className="outline">Get help ↗</a></div></div><Stamp/></section></main>
+ <p>Sign in to see your events, registration status, committee and academic resources.</p>
+ <div className="actions"><a href="/portal" className="accent">Member sign in ↗</a><a href="/contact" className="outline">Get help ↗</a></div></div><Stamp/></section></main>
 }
