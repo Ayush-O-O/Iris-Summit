@@ -1,7 +1,6 @@
 import Capacity from './Capacity.jsx'
 import React, { useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import './style.css'
 
 const paths = [
   'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
@@ -75,7 +74,7 @@ function Login({ change = false, done }) {
     e.preventDefault()
     const f = new FormData(e.currentTarget),
       action = e.nativeEvent.submitter?.value || mode
-    wait(true)
+    wait(action)
     msg('')
     try {
       const data = await account({ ...Object.fromEntries(f), mode: action })
@@ -88,7 +87,7 @@ function Login({ change = false, done }) {
     }
   }
   return (
-    <form onSubmit={submit}>
+    <form onSubmit={submit} aria-busy={!!busy}>
       <h1>
         {change
           ? 'Change password'
@@ -102,6 +101,7 @@ function Login({ change = false, done }) {
             <button
               key={m}
               type="button"
+              disabled={!!busy}
               aria-pressed={m === mode}
               onClick={() => {
                 set(m)
@@ -121,10 +121,10 @@ function Login({ change = false, done }) {
           <button
             className="request"
             value="send"
-            disabled={busy}
+            disabled={!!busy}
             formNoValidate
           >
-            Send or resend code
+            {busy === 'send' ? 'Sending code…' : 'Send or resend code'}
           </button>
           <label>
             Verification code
@@ -151,8 +151,8 @@ function Login({ change = false, done }) {
         Show password
       </label>
       {message && <p role="alert">{message}</p>}
-      <button className="primary" disabled={busy}>
-        {change
+      <button className="primary" disabled={!!busy}>
+        {busy === 'login' ? 'Signing in…' : busy === 'activate' ? 'Verifying…' : change
           ? 'Change password'
           : mode === 'login'
             ? 'Sign in'
@@ -266,13 +266,13 @@ async function avatar(f) {
     ),
   )
 }
-function Modal({ close, children }) {
+function Modal({ close, children, profile }) {
   const ref = useRef()
   useEffect(() => {
     ref.current.showModal()
   }, [])
   return (
-    <dialog ref={ref} onCancel={close}>
+    <dialog className={profile ? 'account-panel' : undefined} aria-label={profile ? 'Account and roles' : undefined} ref={ref} onCancel={close}>
       <button className="dismiss" aria-label="Close" onClick={close}>
         <Icon i={9} />
       </button>
@@ -291,6 +291,7 @@ function App() {
     [error, warn] = useState(''),
     [busy, B] = useState(false),
     [message, msg] = useState(''),
+    [refreshing, refresh] = useState(false),
     [login, sign] = useState(false)
   const seq = useRef(0),
     landing = useRef(true)
@@ -307,6 +308,7 @@ function App() {
   }
   async function load(query = scope(), quiet = false) {
     const id = ++seq.current
+    if (!quiet) { warn(''); refresh(true) }
     try {
       const state = await api('/api/portal?' + query)
       if (id !== seq.current) return
@@ -336,13 +338,15 @@ function App() {
         load('')
         go('Overview')
       } else warn(e.message)
+    } finally {
+      if (id === seq.current) refresh(false)
     }
   }
   useEffect(() => {
     load('')
   }, [])
   useEffect(() => {
-    if (!v || modal || busy) return
+    if (!v || modal || busy || refreshing) return
     const update = () => {
       if (!document.hidden) load(scope(), true)
     }
@@ -352,7 +356,7 @@ function App() {
       clearInterval(timer)
       window.removeEventListener('focus', update)
     }
-  }, [v, modal, busy])
+  }, [v, modal, busy, refreshing])
   useEffect(() => {
     if (message) {
       const t = setTimeout(() => msg(''), 3000)
@@ -360,15 +364,16 @@ function App() {
     }
   }, [message])
   async function logout() {
+    B(true)
     try { await account({mode:'logout'}); location.reload() }
-    catch (e) { warn(e.message); open(null) }
+    catch (e) { B(false); warn(e.message); open(null) }
   }
   if (login)
     return (
       <div className="app access">
         <section>
           <div>
-            <img src={logo} />
+            <img className="seal" src={logo} alt="" />
             <h2>IRIS Summit</h2>
             <p>
               One identity.
@@ -376,25 +381,22 @@ function App() {
               Endless opportunities.
             </p>
           </div>
-          <Login done={() => { sign(false); go('Overview'); load('') }} />
+          <Login done={() => { landing.current = true; sign(false); go('Overview'); load('') }} />
         </section>
       </div>
     )
+  if (!v && !error) return null
   if (!v)
     return (
-      <div className="app skeleton" role="status">
-        {error ? (
-          <>
-            <p>{error}</p>
-            <button onClick={() => load('')}>Retry</button><button onClick={logout}>Sign out</button>
-          </>
-        ) : (
-          <>
-            <img src={logo} width="60" />
-            <h2>IRIS Summit</h2>
-            <progress />
-          </>
-        )}
+      <div className="app boot">
+        <div className="boot-card">
+          <div className="boot-brand"><img className="seal" src={logo} alt="" />IRIS Summit</div>
+          <p role="alert">{error}</p>
+          <div className="actions">
+            <button className="danger" disabled={busy} onClick={logout}>Sign out</button>
+            <button className="primary" onClick={() => load('')}>Retry</button>
+          </div>
+        </div>
       </div>
     )
   const { event, role, pages, priority, metrics, tech, sec } = v,
@@ -459,6 +461,7 @@ function App() {
   const choose = (id, r = '') => {
     open(null)
     go('Overview')
+    set(null)
     load(scope(id, r))
   }
   const heading = sec
@@ -593,7 +596,7 @@ function App() {
           <Icon i={8} />
         </button>
         <button className="brand" onClick={() => go('Overview')}>
-          <img src={logo} alt="IRIS" />
+          <img className="seal" src={logo} alt="" />
           IRIS Summit
         </button>
         <select
@@ -681,7 +684,7 @@ function App() {
                     : primary?.buttons.slice(0, 1),
                 )
               : buttons(current.buttons)}
-            <button aria-label="Refresh" title="Refresh" onClick={() => load()}>
+            <button aria-label="Refresh" title="Refresh" disabled={refreshing} onClick={() => load()}>
               <Icon i={5} />
             </button>
           </div>
@@ -692,6 +695,11 @@ function App() {
           </div>
         )}
         {error && !modal && <p role="alert">{error}</p>}
+        {refreshing ? (
+          <div className="refresh-rows" role="status" aria-label="Refreshing workspace">
+            <div /><div /><div />
+          </div>
+        ) : <>
         {overview && v.idCard && (
           <div className="identity">
             <span>
@@ -734,7 +742,7 @@ function App() {
                       ))
                     ) : (
                       <div className="empty">
-                        <img src={logo} />
+                        <img className="seal" src={logo} alt="" />
                         <h3>Organise your team</h3>
                         <p>Assign members and tasks to track progress.</p>
                         <button
@@ -862,51 +870,49 @@ function App() {
             </section>
           </>
         )}
+        </>}
         <footer>
           <div className="brand">
-            <img src={logo} />
+            <img className="seal" src={logo} alt="" />
             IRIS Summit
           </div>
           <p>{v.today} · IST</p>
         </footer>
       </main>
       {modal && (
-        <Modal close={close}>
+        <Modal close={close} profile={modal.profile}>
           {modal.profile ? (
             <>
               <h2>{v.me}</h2>
               <p>{event?.name}</p>
-              <h3>Switch role</h3>
-              {event?.roles.map((r) => (
-                <button
-                  key={r}
-                  className="jump"
-                  aria-pressed={role === r}
-                  onClick={() => choose(event.id, r)}
-                >
-                  {r}
+              {!!event?.roles.length && (
+                <label className="role-field">
+                  Switch role
+                  <select value={role} disabled={busy} onChange={e => choose(event.id, e.target.value)}>
+                    {event.roles.map(r => <option key={r} value={r}>{r}</option>)}
+                  </select>
+                </label>
+              )}
+              {['All events', 'My profile', 'Support'].map(k => (
+                <button className="account-link" key={k} onClick={() => { close(); go(k) }}>
+                  {k}<span aria-hidden="true">›</span>
                 </button>
               ))}
-              {['All events', 'My profile', 'Support'].map((k) => (
-                <button
-                  className="jump"
-                  key={k}
-                  onClick={() => {
-                    close()
-                    go(k)
-                  }}
-                >
-                  {k}
-                </button>
-              ))}
-              <button className="jump" onClick={() => open({ change: true })}>Reset password</button>
-              <button className="jump" onClick={logout}>Sign out</button>
+              <button className="account-link" onClick={() => open({ change: true })}>
+                Reset password<span aria-hidden="true">›</span>
+              </button>
+              <button className="danger sign-out" disabled={busy} onClick={logout}>
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+                  <path d="M10 4H4v16h6M9 12h12m-5-5 5 5-5 5" />
+                </svg>
+                {busy ? 'Signing out…' : 'Sign out'}
+              </button>
             </>
           ) : modal.change ? (
             <Login change={pages["My profile"].rows[0].meta} done={() => location.reload()} />
           ) : modal.doc ? (
             <div className="letter">
-              <img src={logo} />
+              <img className="seal" src={logo} alt="" />
               <h2>IRIS Summit · {event.name}</h2>
               <h1>{modal.doc.title}</h1>
               <h3>{modal.doc.meta}</h3>
@@ -934,7 +940,7 @@ function App() {
                 <Field f={f} key={f.key} />
               ))}
               {error && <p role="alert">{error}</p>}
-              <button className="primary" disabled={busy}>
+              <button className={modal.danger ? 'primary danger' : 'primary'} disabled={busy}>
                 {busy ? 'Saving…' : modal.title}
               </button>
             </form>

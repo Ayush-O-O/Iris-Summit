@@ -42,10 +42,6 @@ main[role='status'] {
   --green: #99efc5;
   --mint: #214436;
 }
-.skeleton {
-  padding: 4em;
-  background: linear-gradient(100deg, #f7e7ce, #fffcf9, #f8eeeb);
-}
 button,
 select,
 input,
@@ -368,8 +364,8 @@ footer {
 footer .brand {
   font-size: 14px;
 }
-footer img {
-  max-width: 32px;
+footer .brand img {
+  width: 32px;
 }
 .bar {
   width: 100%;
@@ -813,6 +809,8 @@ aside svg {
 }
 .avatar img {
   width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 .record img {
   width: 85px;
@@ -1117,4 +1115,102 @@ section > h2 + p {
 }
 section > h2 {
   overflow-wrap: anywhere;
+}
+
+/* The crest is centred at 47.5% of the 3:4 artwork. */
+img.seal {
+  display: block;
+  flex: none;
+  aspect-ratio: 1 / 1;
+  height: auto;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: 50% 40%;
+}
+.letter .seal { margin-inline: auto; }
+.account-panel {
+  width: min(370px, 92vw);
+  padding: 22px;
+  box-shadow: 0 18px 65px #24121b26;
+}
+.account-panel h2 { font-size: 18px; overflow-wrap: anywhere; }
+.account-panel .dismiss { margin: -4px -4px 0 0; }
+.role-field { margin: 18px 0 12px; font-size: 13px; }
+.role-field select {
+  min-width: 0;
+  padding: 10px;
+  background: var(--wall);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.role-field option { font-size: 13px; }
+.account-link {
+  width: 100%;
+  justify-content: space-between;
+  min-height: 41px;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+}
+.account-link span { font-size: 19px; color: var(--muted); }
+button.danger {
+  color: #ac1e2b;
+  border: 1px solid #f2c2c6;
+  background: #fff1f2;
+}
+.dark button.danger {
+  color: #ffadb1;
+  background: #461e29;
+  border-color: #8a3b47;
+}
+button.sign-out { width: 100%; justify-content: center; margin-top: 18px; }
+.app button.danger:enabled:hover, .app button.primary.danger {
+  color: white;
+  border-color: #b11d2a;
+  background: #b11d2a;
+}
+.app button.primary.danger:enabled:hover { background: #90131f; }
+#root:not(:empty) + .boot { display: none; }
+.boot {
+  display: grid;
+  place-items: center;
+  padding: 20px;
+}
+.boot-card {
+  width: min(100%, 408px);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--paper);
+  box-shadow: 0 16px 60px #5f43430d;
+  padding: clamp(22px, 4vw, 34px);
+}
+.boot-brand {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  color: var(--rose);
+  font-size: 19px;
+  font-weight: 700;
+  margin-bottom: 28px;
+}
+.boot-brand .seal { width: 48px; }
+.boot-card [class^="ghost-"], .refresh-rows > div {
+  border-radius: 8px;
+  background: linear-gradient(100deg, var(--line) 25%, var(--wall) 48%, var(--line) 70%);
+  background-size: 240% 100%;
+  animation: iris-sweep 1.7s linear infinite;
+}
+.ghost-title { width: 58%; height: 22px; }
+.ghost-line { width: 37%; height: 10px; margin: 12px 0 28px; }
+.ghost-field { height: 40px; margin: 16px 0; }
+.ghost-button { height: 42px; margin-top: 26px; }
+.refresh-rows { display: grid; gap: 14px; }
+.refresh-rows > div { height: 78px; }
+@keyframes iris-sweep { from { background-position: 100% 0; } to { background-position: 0 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .boot-card [class^="ghost-"], .refresh-rows > div { animation: none; }
+}
+@media (max-width: 900px) {
+  .access section > div { display: flex; align-items: center; gap: 14px; }
+  .access .seal { margin: 0; }
 }
