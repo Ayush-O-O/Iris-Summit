@@ -1,3 +1,4 @@
+import { finishMail } from './invitations.mjs'
 import { workspace } from './portal.mjs'
 import { uid, code, need, check } from './roles.mjs'
 export function connect(rows, identity, first) {
@@ -187,6 +188,13 @@ export async function handle(
       // A timeout can follow a successful commit. Never delete on this path.
       if (write) console.warn(JSON.stringify({ event: 'upload_reconcile', key: meta.key }))
       throw err
+    }
+    const key = data.get('key')
+    const invitation = changes.find(r => r.kind === 'Invitation' && r.status === 'Pending')
+    if (invitation && /^(invite$|resend:|delivery:)/.test(key)) {
+      const message = await finishMail(store, identity, invitation, portal.view.event.name,
+        revision + 1, key.startsWith('delivery:'))
+      return json({ok:true, message})
     }
     return json({ ok: true })
   }

@@ -1,3 +1,4 @@
+import { brevo } from './api/invitations.mjs'
 import { cookies } from 'next/headers'
 import {authClient,verifiedIdentity} from './auth.mjs'
 import { AwsClient } from 'aws4fetch'
@@ -64,6 +65,7 @@ async function serve(req) {
     const identity = await verifiedIdentity(authClient(env, await cookies()))
     if (req.method === 'POST') await limit('portal-write', identity.subject, 50, 60)
     const store = storage(env, privateBucket(env))
+    store.mailer = brevo(env, limit)
     const run = () => handle(
       req,
       store,

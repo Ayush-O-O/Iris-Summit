@@ -439,9 +439,9 @@ function App() {
       body.set('key', modal.key)
       body.set('values', JSON.stringify(values))
       body.set('rev', v.revision)
-      await api('/api/portal?' + scope(), body)
+      const result = await api('/api/portal?' + scope(), body)
       open(null)
-      msg('Saved')
+      msg(result.message || 'Saved')
       await load(v.event ? scope() : '')
     } catch (e) {
       warn(e.message)
@@ -510,6 +510,7 @@ function App() {
           </div>
           {r.status && <span className="badge">{r.status}</span>}
         </div>
+        {r.delivery && <p><b>Invitation email</b> · {r.delivery}</p>}
         {r.progress != null && <progress value={r.progress} max={100} />}
         {r.matrix && (
           <div className="seats">
@@ -928,6 +929,7 @@ function App() {
               {!modal.fields.length && (
                 <p>Confirm this action for the selected record?</p>
               )}
+              {modal.key === 'invite' && <p>New invitees will receive their assigned positions and a link to the portal by email.</p>}
               {modal.fields.map((f) => (
                 <Field f={f} key={f.key} />
               ))}

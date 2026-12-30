@@ -27,6 +27,7 @@ import {
   isOC,
   funds,
 } from './roles.mjs'
+import { mailLabel, startMail } from './invitations.mjs'
 const date = (t) =>
   new Date(t).toLocaleString('en-IN', {
     timeZone: 'Asia/Kolkata',
@@ -427,10 +428,21 @@ export function workspace(rows, user, scope = {}, now = Date.now()) {
     )
     const roster = page(
       'Members',
-      'New members must sign in with their invited email. Share the portal link separately.',
+      'New invitations include the portal link and positions. If email fails, share the portal link and ask the member to choose Activate → Send or resend code.',
     )
-    for (const i of items('Invitation').filter((i) => i.status === 'Pending'))
-      row(roster, i.name, i.roles.join(', '), 'Invited', { Email: i.email })
+    for (const i of items('Invitation').filter((i) => i.status === 'Pending')) {
+      const pending = row(roster, i.name, i.roles.join(', '), 'Pending activation', {
+        Email: i.email, 'Last attempt': i.mail?.at ? date(i.mail.at) : '',
+      })
+      pending.delivery = mailLabel(i.mail, now)
+      act(pending, 'resend:' + i.id, 'Resend invitation', [], () => {
+        edit(i, { mail: startMail(now, i.mail) })
+      })
+      if (i.mail?.messageId)
+        act(pending, 'delivery:' + i.id, 'Check delivery', [], () => {
+          edit(i, { mail: { ...i.mail, checkId: uid() } })
+        })
+    }
     const assign = F('roles', 'Positions', {
       multi: roles.filter((r) => r !== DEL),
     })
@@ -446,7 +458,7 @@ export function workspace(rows, user, scope = {}, now = Date.now()) {
           ),
           'Already invited',
         )
-        add('Invitation', { ...v, status: 'Pending' })
+        add('Invitation', { ...v, status: 'Pending', mail: startMail(now) })
       }
     })
     const dest = events.filter(

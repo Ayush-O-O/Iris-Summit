@@ -22,3 +22,9 @@ To stop staging, remove the staging password secret and verify the 503 response,
 Open Deployments and check that the new build shows cloudflare-staging. A previous main build can still show a missing build:cf script. Check that the new build runs both Vite builds and reaches the Wrangler upload.
 
 After deployment, use the address shown under Domains. With the staging password unset, the expected response is HTTP 503 with “Staging locked.” Once the password is configured, an unauthenticated request should receive HTTP 401. After entering the staging credentials, verify /portal loads and /portal/index.html redirects to /portal. If the portal reports missing runtime secrets, check the five settings above in the Worker runtime. Keep all secret values out of screenshots.
+
+## Member invitation email
+
+Set BREVO_API_KEY as a Worker runtime secret for Brevo transactional email. Use a Brevo API key, never an SMTP password. Verify iris.summit.27@gmail.com as a sender in that account. No database migration is needed. Pending invitations created before this change need an explicit Resend invitation. Existing users with access receive the usual in-app membership update.
+
+After adding a controlled test address, check Members for the send result. Check delivery queries Brevo for the latest attempt. Accepted means Brevo queued the email. Delivered means the recipient server accepted it. Neither proves inbox placement. If the outcome is unknown, inspect Brevo transactional logs before resending. The invitation contains no credentials. Arrange staging access separately for trusted testers only. Use Activate and Send or resend code to request the separate Supabase OTP.
