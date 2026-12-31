@@ -21,9 +21,10 @@ const links=new Map(Object.entries({
 for(const e of events)if(!links.has('/event-'+e.number))links.set('/event-'+e.number,'events')
 async function route(req,env,ctx){
   const url=new URL(req.url),path=url.pathname
-  if(url.origin==='http://irissummit.online'){
-    if(!['GET','HEAD'].includes(req.method))return json({error:'HTTPS required.'},403)
+  if(url.origin==='http://irissummit.online' || url.origin==='http://www.irissummit.online' || url.origin==='https://www.irissummit.online'){
+    if(!['GET','HEAD'].includes(req.method))return json({error:'Use the main HTTPS domain.'},403)
     url.protocol='https:'
+    url.hostname='irissummit.online'
     return Response.redirect(url.href,308)
   }
   const origin=requestOrigin(req.url,env)
