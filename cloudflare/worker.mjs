@@ -1,3 +1,4 @@
+import {requestOrigin} from '../lib/request-origin.mjs'
 import {media} from '../portal/production/media.mjs'
 import {withCookies} from './cookies.mjs'
 import {portal} from '../portal/server.js'
@@ -15,6 +16,8 @@ const links=new Map(Object.entries({
 for(const e of events)if(!links.has('/event-'+e.number))links.set('/event-'+e.number,'events')
 async function route(req,env,ctx){
   const url=new URL(req.url),path=url.pathname
+  const origin=requestOrigin(req.url,env)
+  if(origin!==env.APP_ORIGIN)env={...env,APP_ORIGIN:origin}
   if(path.startsWith('/media/'))return media(req,env,ctx)
   const get=req.method==='GET'
   if(path.startsWith('/api/')){

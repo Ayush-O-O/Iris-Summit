@@ -1,3 +1,4 @@
+import {requestOrigin} from '../../lib/request-origin.mjs'
 import { unchanged, viewTag } from '../production/conditional.mjs'
 import { finishMail } from './invitations.mjs'
 import { workspace } from './portal.mjs'
@@ -121,7 +122,7 @@ export async function handle(
   if (req.method === 'POST') {
     // Next can normalize loopback addresses to localhost internally.
     // Use the same trusted external origin as the outer route check.
-    const expectedOrigin = process.env.APP_ORIGIN || url.origin
+    const expectedOrigin = requestOrigin(req.url, process.env) || url.origin
     need(req.headers.get('origin') === expectedOrigin,
       'Portal address mismatch. Open the URL configured in APP_ORIGIN.', 403)
     need(req.headers.get('x-iris') === 'portal', 'Missing portal request header.', 403)

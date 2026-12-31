@@ -1,3 +1,4 @@
+import {requestOrigin} from './request-origin.mjs'
 import {createHash} from "node:crypto";
 import {isIP} from "node:net";
 import {NextRequest} from "next/server";
@@ -20,7 +21,7 @@ const hash=(v:string)=>createHash("sha256").update(v).digest("hex");
 function cleanup<T extends {until:number}>(map:Map<string,T>){for(const [k,v] of map)if(v.until<=Date.now())map.delete(k)}
 export function validOrigin(req:NextRequest){
  const origin=req.headers.get("origin");
- const expected=process.env.APP_ORIGIN;
+ const expected=requestOrigin(req.url,process.env);
  if(expected)return origin===expected;
  if(prod())return false;
  // Local dev is bound to loopback; refuse cross-origin requests even locally.
