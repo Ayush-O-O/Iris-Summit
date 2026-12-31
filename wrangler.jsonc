@@ -5,6 +5,10 @@
   "compatibility_date":"2026-06-01",
   "compatibility_flags":["nodejs_compat"],
   "workers_dev":true,
+  "routes":[
+    {"pattern":"irissummit.online","custom_domain":true},
+    {"pattern":"www.irissummit.online","custom_domain":true}
+  ],
   "keep_vars":true,
   "preview_urls":false,
   "alias":{"next/headers":"./cloudflare/cookies.mjs","next/server":"./cloudflare/server.mjs"},
