@@ -1,3 +1,4 @@
+import {roster,contributions} from './website.mjs'
 import {requestOrigin} from '../lib/request-origin.mjs'
 import {media} from '../portal/production/media.mjs'
 import {withCookies} from './cookies.mjs'
@@ -31,14 +32,15 @@ async function route(req,env,ctx){
   if(origin!==env.APP_ORIGIN)env={...env,APP_ORIGIN:origin}
   if(path.startsWith('/media/'))return media(req,env,ctx)
   const get=req.method==='GET'
+  if(path==='/team/roster.js' && (get||req.method==='HEAD'))return roster(req,env)
   if((get||req.method==='HEAD') && url.origin===publicOrigin){
     if(path==='/sitemap.xml')return new Response(get?sitemap:null,{headers:{'Content-Type':'application/xml; charset=utf-8'}})
     if(path==='/robots.txt')return new Response(get?`User-agent: *\nAllow: /\nSitemap: ${publicOrigin}/sitemap.xml\n`:null,{headers:{'Content-Type':'text/plain; charset=utf-8'}})
   }
   if(path.startsWith('/api/')){
     if(!get && req.method!=='POST')return json({error:'Method not allowed'},405)
-    if(path==='/api/contributions' && get)return json({open:false})
-    if(['/api/contributions','/api/waitlist'].includes(path))return json({error:'Submissions are currently closed.'},403)
+    if(['/api/contributions','/api/contributions/qr'].includes(path))return contributions(req,env)
+    if(path==='/api/waitlist')return json({error:'Submissions are currently closed.'},403)
     if(url.origin!==env.APP_ORIGIN)return json({error:'Check APP_ORIGIN in Worker settings.'},403)
     if(path==='/api/seat-counts' && get){
       if(url.search)return json({error:'Query parameters not accepted.'},400)

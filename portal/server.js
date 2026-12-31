@@ -84,6 +84,11 @@ async function serve(req, privateR2, mediaEnv = process.env) {
       await limit('tech-read',identity.subject,10,60)
       return await telemetry(req,mediaEnv,identity,store,requireRedis())
     }
+    if(mediaEnv.ASSETS)store.roster=async()=>{
+      const response=await mediaEnv.ASSETS.fetch(new Request(new URL('/team/roster.js',req.url)))
+      need(response.ok,'Team directory unavailable.',503)
+      return response.text()
+    }
     store.mediaIssue = () => mediaIssue(mediaEnv)
     store.putMedia = (key,file) => putMedia(mediaEnv,key,file)
     store.mailer = brevo(env, limit)

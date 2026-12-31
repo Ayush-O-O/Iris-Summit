@@ -36,15 +36,15 @@ function Plate({bridge}:{bridge:boolean}){
  </g>}
  </svg>
 }
-function Contributions(){
- const [open,setOpen]=useState(false),[amount,choose]=useState(""),[busy,lock]=useState(false),[message,note]=useState(""),[id,done]=useState(""),[copied,copy]=useState("")
- useEffect(()=>{if(campaign.qr&&campaign.upi)fetch('/api/contributions',{cache:'no-store'}).then(r=>r.json()).then(d=>setOpen(d.open===true)).catch(()=>setOpen(false))},[])
+function Contributions({campaign}:{campaign:Gift}){
+ const open=campaign.open,[amount,choose]=useState(""),[busy,lock]=useState(false),[message,note]=useState(""),[id,done]=useState(""),[copied,copy]=useState("")
+
  return <>
  <section className="folio" id="give"><div><small>01　/　Personal contributions</small><h2>{open?"Make a contribution.":"Before we open."}</h2>
  {!open?<p>Donations are closed. We’ll publish the UPI details here when the fundraiser opens. Please wait to send money.</p>:!id&&<>
  <p>Scan with your UPI app or copy the ID. Check the payee before confirming. Keep the transaction reference and a screenshot of the successful payment.</p>
  <img className="paycode" src={campaign.qr} alt="Scan to pay with your UPI app"/>
- <p>{campaign.upi}</p>
+ <p>{campaign.payee} · {campaign.upi}</p>
  <button className="outline" onClick={async()=>{try{await navigator.clipboard.writeText(campaign.upi);copy("Copied")}catch{copy("Select the ID above to copy it.")}}}>Copy UPI ID</button> <span role="status">{copied}</span></>}
  </div>
  {!open?<div className="steps"><small>How it will work</small>
@@ -97,16 +97,28 @@ function Partners(){
  <a href="/fundraiser" className="outline">Explore the fundraiser ↗</a></div></section>
  </>
 }
+type Gift={open:boolean;poster:string;goal:number;raised:number;upi:string;qr:string;payee:string}
+const closed:Gift={...campaign,open:false,goal:0,raised:0,payee:''}
+const inr=(n:number)=>'₹'+(n/100).toLocaleString('en-IN')
 export function Support({sponsor}:{sponsor:boolean}){
- const file=sponsor?campaign.brochure:campaign.poster
+ const [gift,setGift]=useState(closed)
+ useEffect(()=>{
+  if(sponsor)return
+  const controller=new AbortController()
+  fetch('/api/contributions',{cache:'no-store',signal:controller.signal}).then(r=>r.ok?r.json():closed)
+   .then(data=>setGift({...closed,...data})).catch(()=>{})
+  return ()=>controller.abort()
+ },[sponsor])
+ const file=sponsor?campaign.brochure:gift.poster
  return <main className="support">
  <div className="rail">IRIS Summit　/　{sponsor?"Sponsorship":"Fundraiser"}<span className="ticks"/> {sponsor?partnerLabel:"Community"}</div>
  <section className="folio cover"><div><small>{sponsor?"A partnership invitation":"The IRIS fundraiser"}</small>
  <h1>{sponsor?<>Join before<br/><i>the reveal.</i></>:<>Beyond the<br/><i>last gavel.</i></>}</h1>
  <p>{sponsor?<>The name is under seal. The invitation is open. Partner with IRIS Summit for {partnerLabel}, with three sponsorship tiers starting at ₹20,000.</>:"When the final session ends, what can we leave behind? At fourteen, our founder Harsh set out to make a student conference a way to give back."}</p>
+ {!sponsor && gift.goal>0 && <p>{inr(gift.raised)} verified of {inr(gift.goal)} <progress aria-label="Fundraiser progress" max={gift.goal} value={gift.raised}/></p>}
  <div className="actions"><a className="accent" href={sponsor?"#compare-tiers":"#give"}>{sponsor?"Compare tiers ↓":"How to contribute ↓"}</a>
  {file?<a className="outline" target="_blank" rel="noopener" href={file}>{sponsor?"Open brochure ↗":"View poster ↗"}</a>:sponsor?<a className="outline" download href="/assets/partnership-brief.txt">Download brief ↓</a>:<a className="outline" href="/about">Founder's story ↗</a>}</div>{sponsor&&<a href={eventUrl(partner)}><small>Preview {partnerLabel} ↗</small></a>}</div>
  <Plate bridge={sponsor}/></section>
- {sponsor?<Partners/>:<Contributions/>}
+ {sponsor?<Partners/>:<Contributions campaign={gift}/>}
  </main>
 }

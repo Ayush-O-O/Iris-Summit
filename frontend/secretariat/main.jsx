@@ -243,6 +243,30 @@ function PaymentPanel({info, fileUrl, controls}) {
   )
 }
 
+function PortraitField({f,original}) {
+  const [preview,setPreview]=useState('')
+  useEffect(()=>()=>{if(preview)URL.revokeObjectURL(preview)},[preview])
+  return <label>{f.label} (optional)
+    {(preview||original) && <img src={preview||original} style={{width:128,height:160,objectFit:'contain'}} alt="Portrait preview"/>}
+    <input name="file" type="file" accept="image/jpeg,image/png,image/webp"
+      onChange={e=>setPreview(e.target.files[0]?URL.createObjectURL(e.target.files[0]):'')}/>
+  </label>
+}
+
+async function publicPortrait(file,limit){
+  const img=await createImageBitmap(file)
+  try{
+    const scale=Math.min(1,limit/Math.max(img.width,img.height))
+    const canvas=document.createElement('canvas')
+    canvas.width=Math.max(1,Math.round(img.width*scale))
+    canvas.height=Math.max(1,Math.round(img.height*scale))
+    canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height)
+    const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/webp',0.91))
+    if(!blob)throw Error('Choose a smaller portrait.')
+    return new File([blob],'portrait.webp',{type:blob.type})
+  }finally{img.close()}
+}
+
 function Field({ f }) {
   const { type: t, key: k, label: l, value: v, optional: o } = f,
     common = { required: !o, name: k, defaultValue: v }
@@ -521,12 +545,13 @@ function App() {
               throw Error('Choose a file up to 5 MB.')
             body.set(
               'file',
-              modal.key === 'profile' ? await avatar(value) : value,
+              modal.key === 'profile' ? await avatar(value) :
+                /^team(Add|Edit)/.test(modal.key) ? await publicPortrait(value,data.get('group')==='ca'?640:1350) : value,
             )
           }
         } else values[f.key] = f.type.multi ? data.getAll(f.key) : value
       }
-      if (modal.key === 'paymentSetup') await checkQR(data.get('file'), values.upi)
+      if (['paymentSetup','campaignQR'].includes(modal.key)) await checkQR(data.get('file'), values.upi)
       body.set('key', modal.key)
       body.set('values', JSON.stringify(values))
       body.set('rev', v.revision)
@@ -593,6 +618,7 @@ function App() {
     return (
       <article key={i}>
         <div className="record">
+          {r.photo && <img src={r.photo} alt="" loading="lazy" />}
           {r.file?.type.startsWith('image/') && (
             <img src={fileUrl(r.file)} alt="" loading="lazy" />
           )}
@@ -1038,6 +1064,7 @@ function App() {
               {!modal.fields.length && (
                 <p>Confirm this action for the selected record?</p>
               )}
+              {/^team(Add|Edit)/.test(modal.key) && <p>Only use portraits and links approved for public sharing. Uploaded photos are accessible by link even for hidden profiles. Leave both photo fields blank to keep the current portrait.</p>}
               {modal.key === 'paymentSetup' && <p>Upload a QR without a fixed amount. We check the ID against the image. Saving replaces the current details and pauses payments.</p>}
               {modal.key === 'enableUPI' && <p>Verify the payee in your UPI app first. Approval allows payments when paid registration is open.</p>}
               {modal.key === 'publishAsset' && <p>Use approved public material only. Never upload receipts, position papers or personal documents here.</p>}
@@ -1045,7 +1072,9 @@ function App() {
               {modal.key === 'design' ? (
                 <Designer designs={pages.Documents.designs} edition={event.name} fileUrl={fileUrl}/>
               ) : modal.fields.map((f) => (
-                <Field f={f} key={f.key} />
+                f.key==='file' && /^team(Add|Edit)/.test(modal.key)
+                  ? <PortraitField key={f.key} f={f} original={modal.original}/>
+                  : <Field f={f} key={f.key} />
               ))}
               {error && <p role="alert">{error}</p>}
               <button className={modal.danger ? 'primary danger' : 'primary'} disabled={busy}>

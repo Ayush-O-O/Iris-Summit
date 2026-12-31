@@ -1,3 +1,4 @@
+import {website} from './website.mjs'
 import {titles, wording, validateLayout} from './designs.mjs'
 import {
   secret,
@@ -35,7 +36,7 @@ const date = (t) =>
     dateStyle: 'medium',
     timeStyle: 'short',
   })
-export function workspace(rows, user, scope = {}, now = Date.now(), staging = false) {
+export function workspace(rows, user, scope = {}, now = Date.now(), staging = false, seed) {
   const index = new Map(rows.map((x) => [x.id, x])),
     by = (id) => index.get(id),
     me = by(user),
@@ -357,6 +358,7 @@ export function workspace(rows, user, scope = {}, now = Date.now(), staging = fa
         },
       )
   }
+  website({role,e,items,add,edit,page,row,act,F,O,file,seed})
   if (role === 'Founder') {
     const assets = page('Public assets', 'Only upload material approved for public sharing. Anyone with a link can open these files.')
     act(assets, 'publishAsset', 'Upload public asset', [text, file('PDF, JPEG, PNG or WebP · up to 5 MB', false, 'media')], v => {
@@ -1240,9 +1242,18 @@ export function workspace(rows, user, scope = {}, now = Date.now(), staging = fa
           add('Fundraising', { ...v, status: 'Approved' })
         },
       )
-    items('Fundraising').forEach((x) =>
-      row(p, x.name, x.date, rupee(x.amount), { Reference: x.tx }, x.file, true),
-    )
+    for (const x of items('Fundraising').reverse()) {
+      const r=row(p,x.name,x.date+' · '+rupee(x.amount),x.status,
+        {Reference:x.tx||x.reference,Email:x.email,Reason:x.reason},x.file,true)
+      if((fin || role==='Founder') && x.status==='Pending'){
+        act(r,'verifyGift:'+x.id,'Confirm receipt',[F('reference','Enter the transaction reference from the bank statement')],v=>{
+          check(v.reference.toUpperCase()===x.reference,'Reference does not match.')
+          unique({amount:x.amount,tx:x.reference},x.id)
+          edit(x,{tx:x.reference,status:'Approved'})
+        })
+        act(r,'rejectGift:'+x.id,'Reject receipt',[desc],v=>edit(x,{status:'Rejected',reason:v.details}),true)
+      }
+    }
   }
   const sponsors = items('Sponsorship')
   if (fin || sp || sec) {
