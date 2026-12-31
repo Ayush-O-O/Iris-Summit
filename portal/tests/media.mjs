@@ -66,3 +66,24 @@ test('Founder diagnostics name only the problem fields and never reveal credenti
  assert.equal(mediaIssue({...env,B2_PUBLIC_BUCKET:' iris-public-assets '}),'')
  await assert.rejects(putMedia(env,'a.png',new Blob(['test']),async()=>new Response(null,{status:403})),/Backblaze denied/)
 })
+
+test('public metadata retries transient failures with one byte and respects denied or missing objects',async()=>{
+ const {headMedia}=await import('../production/media.mjs')
+ const methods=[]
+ const send=async r=>{
+   methods.push(r.method)
+   if(r.method==='HEAD')return new Response(null,{status:502})
+   assert.equal(r.headers.get('range'),'bytes=0-0')
+   return new Response('a',{status:206})
+ }
+ assert.equal((await headMedia(env,'file.pdf',send)).status,200)
+ const response=await media(req('file.pdf','HEAD'),env,null,null,send)
+ assert.equal(response.status,200)
+ assert.equal(response.body,null)
+ assert.deepEqual(methods,['HEAD','GET','HEAD','GET'])
+ for(const status of [401,403,404]){
+   let calls=0
+   await assert.rejects(headMedia(env,'file.pdf',async()=>{calls++;return new Response(null,{status})}))
+   assert.equal(calls,1)
+ }
+})
