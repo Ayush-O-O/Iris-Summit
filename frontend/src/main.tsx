@@ -49,7 +49,7 @@ function App(){
   const route=location.pathname.replace(/(\.html|\/)$/,"")
   const entry=events.find(e=>eventUrl(e)===route)
   useEffect(()=>{
-    document.title=(route==="/contact"?"Contact":route==="/delegate-portal"?"Delegate Portal":entry?title(entry):route==="/events"?"Events":route==="/fundraiser"?"Fundraiser":route==="/sponsorship"?"Sponsorship":route==="/about"?"Our Story":route==="/campus-ambassador"?"Campus Ambassadors":route==="/teams"?"Secretariat & Teams":route==="/committees"?"Committees & Councils":route===""||route==="/index"?"Model United Nations":"IRIS Prism")+" • IRIS Summit"
+    document.title=route===""||route==="/index"?"IRIS Summit":(route==="/contact"?"Contact":route==="/delegate-portal"?"Delegate Portal":entry?title(entry):route==="/events"?"Events":route==="/fundraiser"?"Fundraiser":route==="/sponsorship"?"Sponsorship":route==="/about"?"Our Story":route==="/campus-ambassador"?"Campus Ambassadors":route==="/teams"?"Secretariat & Teams":route==="/committees"?"Committees & Councils":"IRIS Prism")+" • IRIS Summit"
     const id=location.hash.slice(1)
     if(id)document.getElementById(id)?.scrollIntoView()
   },[])
