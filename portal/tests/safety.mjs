@@ -8,7 +8,7 @@ test('receipt survives lost acknowledgement after commit',async()=>{
  const files=new Map()
  let committed
  const store={
-  load:async()=>({rev:1,rows:[{id:'a',kind:'User',identity:'a',name:'A',status:'Active'},
+  load:async()=>({rev:1,rows:[{kind:'PaymentSetup',id:'ps',e:'p',payee:'Test',upi:'test@fixture',file:{key:'testqr'},enabled:true},{id:'a',kind:'User',identity:'a',name:'A',status:'Active'},
     {id:'p',kind:'Event',name:'P',fee:10000,status:'Registrations open'}]}),
   put:(k,v)=>files.set(k,v),remove:k=>files.delete(k),
   save:async(rev,changes)=>{committed=changes.find(r=>r.kind==='Registration');throw Error('timeout')}

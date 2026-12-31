@@ -187,6 +187,62 @@ function Login({ change = false, done }) {
   )
 }
 const pairs = (a) => a.map((o) => (Array.isArray(o) ? o : [o, o]))
+async function checkQR(file, upi) {
+  const bitmap = await createImageBitmap(file)
+  try {
+    const canvas = document.createElement('canvas')
+    const scale = Math.min(1, 1200 / Math.max(bitmap.width, bitmap.height))
+    canvas.width = Math.round(bitmap.width * scale)
+    canvas.height = Math.round(bitmap.height * scale)
+    const ctx = canvas.getContext('2d')
+    ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
+    const {data, width, height} = ctx.getImageData(0, 0, canvas.width, canvas.height)
+    const {default: scan} = await import('jsqr')
+    const code = scan(data, width, height)?.data
+    if (!/^upi:\/\/pay\?/i.test(code || '')) throw Error('Choose a clear, static UPI payment QR image.')
+    const params = new URL(code).searchParams
+    const ids = params.getAll('pa')
+    if (ids.length !== 1 || ids[0].toLowerCase() !== upi.trim().toLowerCase())
+      throw Error('The QR and UPI ID do not match. Check both before saving.')
+    if ([...params.keys()].some(k => ['am','mam','exp','expireafter','url'].includes(k.toLowerCase()) || (k.toLowerCase()==='pa' && k!=='pa')) ||
+        params.getAll('cu').some(x=>x!=='INR'))
+      throw Error('Choose a static INR QR without a fixed amount or expiry.')
+  } finally { bitmap.close() }
+}
+
+function PaymentPanel({info, fileUrl, controls}) {
+  const [copied, setCopied] = useState('')
+  const {admin, accepting, payee, upi, key, enabled, fee} = info
+  const title = admin ? 'Registration payments' : accepting ? 'Pay by UPI' : 'Payments closed'
+  return (
+    <section aria-label={title} style={{borderTop:'3px solid var(--rose)',overflowWrap:'anywhere'}}>
+      <div style={{display:'flex',alignItems:'center',gap:20,flexWrap:'wrap'}}>
+        {key && <img alt="UPI payment QR" src={fileUrl({key})} style={{width:184,maxWidth:'100%',height:'auto',background:'white',borderRadius:10,padding:8}}/>}
+        <div style={{flex:'1 1 230px',minWidth:0}}>
+          <small>{admin ? accepting ? 'Accepting payments' : enabled ? 'Approved · payments closed' : key ? 'Draft · payments closed' : 'Setup pending' : 'Delegate registration'}</small>
+          <h2>{title}</h2>
+          {!key && <p>{admin ? 'Add the payee name, UPI ID and a static QR when ready. Saving a draft keeps payments closed.' : 'Wait for registration to open before sending any money.'}</p>}
+          {key && <>
+            <p>Event fee · {fee}</p>
+            <strong>{payee}</strong>
+            <div style={{display:'flex',gap:10,alignItems:'center',flexWrap:'wrap',marginBlock:8}}>
+              <code>{upi}</code>
+              <button className="outline" onClick={async()=>{
+                try {await navigator.clipboard.writeText(upi);setCopied('Copied')}
+                catch {setCopied('Select and copy the ID manually.')}
+              }}>Copy UPI ID</button>
+              <span role="status">{copied}</span>
+            </div>
+            <p>{admin ? 'Preview only. Check the payee in your UPI app without sending money. Approval requires a positive fee. Registration must also be open for delegates to pay.' :
+              'Scan or copy the ID. Verify the payee in your app and use your approved fee. Keep the transaction ID and receipt for the registration form. Finance reviews each payment.'}</p>
+          </>}
+        </div>
+      </div>
+      {admin && <div className="actions" style={{marginTop:16}}>{controls}</div>}
+    </section>
+  )
+}
+
 function Field({ f }) {
   const { type: t, key: k, label: l, value: v, optional: o } = f,
     common = { required: !o, name: k, defaultValue: v }
@@ -433,6 +489,7 @@ function App() {
   const { event, role, pages, priority, metrics, tech, sec } = v,
     current = pages[page],
     overview = !current
+  const isPaymentAction = a => ['paymentSetup','pauseUPI','enableUPI'].includes(a.key)
   const fileUrl = (f) => '/api/file?' + scope() + '&key=' + f.key
   function action(spec) {
     warn('')
@@ -469,6 +526,7 @@ function App() {
           }
         } else values[f.key] = f.type.multi ? data.getAll(f.key) : value
       }
+      if (modal.key === 'paymentSetup') await checkQR(data.get('file'), values.upi)
       body.set('key', modal.key)
       body.set('values', JSON.stringify(values))
       body.set('rev', v.revision)
@@ -720,10 +778,10 @@ function App() {
             {overview
               ? buttons(
                   sec
-                    ? pages['Event settings']?.buttons.slice(1)
+                    ? pages['Event settings']?.buttons.slice(1).filter(a=>!isPaymentAction(a))
                     : tech ? pages[role]?.buttons.slice(0,1) : primary?.buttons.slice(0, 1),
                 )
-              : buttons(current.buttons)}
+              : buttons(current.buttons.filter(a=>!isPaymentAction(a)))}
             <button aria-label="Refresh" title="Refresh" disabled={refreshing} onClick={() => load()}>
               <Icon i={5} />
             </button>
@@ -870,6 +928,7 @@ function App() {
           </>
         ) : (
           <>
+            {current.payment && <PaymentPanel key={scope()+page+(current.payment.key||'')} info={current.payment} fileUrl={fileUrl} controls={buttons(current.buttons.filter(isPaymentAction))}/>}
             {tech && page === 'Infrastructure' && <Capacity key={scope()} query={scope()} connected={connected} />}
             {page === 'My profile' && (
               <section>
@@ -881,7 +940,7 @@ function App() {
                 </button>
               </section>
             )}
-            <section>
+            {(!current.payment || current.rows.length>0 || current.payment.admin) && <section>
               {page === 'Infrastructure' && <h2>Manual allowances</h2>}
               <div className="tools">
                 <input
@@ -909,7 +968,7 @@ function App() {
                   Show more
                 </button>
               )}
-            </section>
+            </section>}
           </>
         )}
         </>}
@@ -979,6 +1038,8 @@ function App() {
               {!modal.fields.length && (
                 <p>Confirm this action for the selected record?</p>
               )}
+              {modal.key === 'paymentSetup' && <p>Upload a QR without a fixed amount. We check the ID against the image. Saving replaces the current details and pauses payments.</p>}
+              {modal.key === 'enableUPI' && <p>Verify the payee in your UPI app first. Approval allows payments when paid registration is open.</p>}
               {modal.key === 'publishAsset' && <p>Use approved public material only. Never upload receipts, position papers or personal documents here.</p>}
               {modal.key === 'invite' && <p>New invitees will receive their assigned positions and a link to the portal by email.</p>}
               {modal.key === 'design' ? (
@@ -988,7 +1049,7 @@ function App() {
               ))}
               {error && <p role="alert">{error}</p>}
               <button className={modal.danger ? 'primary danger' : 'primary'} disabled={busy}>
-                {busy ? 'Saving…' : modal.key === 'design' ? 'Save template' : modal.title}
+                {busy ? 'Saving…' : modal.key === 'paymentSetup' ? 'Save payment draft' : modal.key === 'design' ? 'Save template' : modal.title}
               </button>
             </form>
           )}

@@ -62,6 +62,7 @@ test('registration, payment, allocation, committee paper isolation and date chec
   const { as, create, event, rows } = setup()
   event.status = 'Registrations open'
   event.fee = 10000
+  rows.push({kind:'PaymentSetup',id:'ps',e:event.id,payee:'Test',upi:'test@fixture',file:{key:'testqr'},enabled:true})
   const u = create(),
     f = create([FIN]),
     d = create([DA]),
@@ -236,4 +237,33 @@ test('unpublished and expired art never enters delegate responses', () => {
   assert.ok(as(u).files.has(file.key))
   p.end = day(Date.now() - 86400000)
   assert.ok(!as(u).files.has(file.key))
+})
+
+test('paid registration needs founder approval and stays closed on staging',()=>{
+  const {as,create,event,founder,rows}=setup()
+  const guest=create(), finance=create([FIN])
+  event.status='Registrations open'
+  event.fee=10000
+  const admin=()=>as(founder,'Founder')
+  const form=()=>as(guest).view.pages['My registration']
+  const qr={...file,key:'fixtureqr',type:'image/png'}
+  const details={upi:'demo@fixture',payee:'Example'}
+  assert.equal(form().payment.accepting,false)
+  assert.throws(()=>as(guest).apply('register',prefs,file),/unavailable/)
+  assert.throws(()=>as(finance).apply('paymentSetup',details,qr),/unavailable/)
+  assert.throws(()=>admin().apply('paymentSetup',{...details,upi:'bad'},qr),/valid UPI/)
+  admin().apply('paymentSetup',details,qr)
+  assert(!as(guest).files.has(qr.key))
+  assert.throws(()=>admin().apply('enableUPI',{confirm:'other@fixture'}),/must match/)
+  admin().apply('enableUPI',{confirm:details.upi})
+  assert.equal(form().payment.upi,details.upi)
+  assert(as(guest).files.has(qr.key))
+  const staged=workspace(rows,guest,{},Date.now(),true)
+  assert(!staged.files.has(qr.key))
+  assert(!JSON.stringify(staged.view).includes(details.upi))
+  admin().apply('pauseUPI',{})
+  assert.equal(form().payment.accepting,false)
+  event.fee=0
+  assert(form().buttons.some(b=>b.key==='register'))
+  assert(!form().payment)
 })

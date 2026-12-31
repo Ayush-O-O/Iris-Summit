@@ -35,7 +35,7 @@ const date = (t) =>
     dateStyle: 'medium',
     timeStyle: 'short',
   })
-export function workspace(rows, user, scope = {}, now = Date.now()) {
+export function workspace(rows, user, scope = {}, now = Date.now(), staging = false) {
   const index = new Map(rows.map((x) => [x.id, x])),
     by = (id) => index.get(id),
     me = by(user),
@@ -783,17 +783,52 @@ export function workspace(rows, user, scope = {}, now = Date.now()) {
       true,
     )
   }
+  const destination = items('PaymentSetup')[0]
+  const configured = !!(destination?.upi && destination.payee && destination.file?.key)
   const windowOpen =
-    ev?.status === 'Registrations open' &&
+    !staging && ev?.status === 'Registrations open' &&
     (!event.opens || event.opens <= today) &&
-    (!event.closes || event.closes >= today)
+    (!event.closes || event.closes >= today) &&
+    (event.fee === 0 || (event.fee > 0 && configured && destination.enabled))
+  const accepting = !!(windowOpen && event.fee > 0)
+  const paymentInfo = () => {
+    files.set(destination.file.key, {...destination.file, staged:true})
+    return {upi:destination.upi, payee:destination.payee, key:destination.file.key}
+  }
+  if(role==='Founder' && pages['Event settings']){
+    const panel = pages['Event settings']
+    panel.payment = {admin:true, fee:rupee(event.fee || 0), accepting,
+      enabled:!!destination?.enabled, ...(configured ? paymentInfo() : {})}
+    act(panel,'paymentSetup','Set up UPI',[
+      F('payee','Payee name shown in the UPI app','text',destination?.payee),
+      F('upi','UPI ID','text',destination?.upi),
+      file('Static UPI QR · PNG, JPEG or WebP up to 5 MB',false,'image'),
+    ],v=>{
+      check(/^[a-z0-9._-]{2,128}@[a-z0-9.-]{2,64}$/i.test(v.upi),'Enter a valid UPI ID.')
+      check(v.payee.length<=80 && !/[<>]/.test(v.payee),'Check the payee name.')
+      check(['image/png','image/jpeg','image/webp'].includes(v.file.type),'Choose a QR image.')
+      const draft={...v,enabled:false}
+      if(destination)edit(destination,draft)
+      else add('PaymentSetup',draft)
+    })
+    if(configured){
+      if(destination.enabled)act(panel,'pauseUPI','Pause payments',[],()=>edit(destination,{enabled:false}),true)
+      else if(event.fee>0)act(panel,'enableUPI','Approve UPI details',[
+        F('confirm','Re-enter the verified UPI ID'),
+      ],v=>{
+        check(v.confirm===destination.upi,'The ID must match the saved payment details.')
+        edit(destination,{enabled:true})
+      })
+    }
+  }
   const regPage = page(
     da || fin || sec ? 'Registrations' : 'My registration',
-    (!windowOpen
-      ? 'Public registration closed. '
-      : 'Fee ' + rupee(event.fee || 0) + ' · ') +
-      'Approved payments earn referral credit. Registration fees are non-refundable.',
+    !windowOpen ? 'Public registration is closed. Please wait for the official opening.'
+      : event.fee ? 'Approved payments earn referral credit. Registration fees are non-refundable.'
+      : 'Registration is free. No payment is required.',
   )
+  if(!reg && ev && (accepting || !windowOpen))
+    regPage.payment = accepting ? {accepting, fee:rupee(event.fee), ...paymentInfo()} : {accepting:false}
   if (windowOpen && !reg && committees.length)
     for (const c of committees)
       row(regPage, c.name, c.agenda, 'Committee preference', {

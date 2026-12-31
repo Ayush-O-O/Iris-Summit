@@ -139,7 +139,7 @@ export async function handle(
     for (const r of changed) if (!rows.includes(r)) rows.push(r)
   }
   const now = Date.now()
-  const portal = workspace(rows, me.id, scope, now)
+  const portal = workspace(rows, me.id, scope, now, process.env.IRIS_WORKER_STAGE === '1')
   const revision = rev + (changed.length ? 1 : 0)
   if (url.pathname === '/api/file') {
     const f = portal.files.get(url.searchParams.get('key'))
@@ -177,7 +177,7 @@ export async function handle(
           'New public registrations are closed during staging.')
       }
       if (action.startsWith('manual:')) need(action === 'manual:Paid', 'Unavailable during staging.')
-      if (meta) need(['design','publishAsset','profile','paper','fix','register','manual:Paid','reserve'].includes(action)
+      if (meta) need(['paymentSetup','design','publishAsset','profile','paper','fix','register','manual:Paid','reserve'].includes(action)
         || /^(fixManual|payment):/.test(action) || (portal.view.tech && /^record(:|$)/.test(action)), 'This file type is unavailable during staging.')
     }
     const expected = Number(data.get('rev'))
