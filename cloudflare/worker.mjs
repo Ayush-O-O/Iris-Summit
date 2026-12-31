@@ -70,8 +70,10 @@ export default {
    try {res=await route(req,env,ctx)}
    catch {console.error('IRIS request failed');res=json({error:'Service temporarily unavailable.'},503)}
    const out=new Response(res.body,res)
-   out.headers.set('Cache-Control','private, no-store')
    const url=new URL(req.url)
+   const publicAsset=url.pathname.startsWith('/media/') && out.status===200 &&
+     out.headers.get('Cache-Control')==='public, max-age=86400'
+   if(!publicAsset)out.headers.set('Cache-Control','private, no-store')
    if(url.origin===publicOrigin && out.status===200 && publicPages.has(url.pathname) && out.headers.get('Content-Type')?.startsWith('text/html')){
      out.headers.set('Link',`<${publicOrigin}${url.pathname}>; rel="canonical"`)
    }else out.headers.set('X-Robots-Tag','noindex, nofollow')
