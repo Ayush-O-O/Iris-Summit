@@ -30,19 +30,28 @@ function contentType(key) {
   const match = /^(?:[\w-]+\/)*[\w-]+(?:\.[\w-]+)*\.(pdf|jpe?g|png|webp)$/i.exec(key)
   return key.length<=300 && match && types[match[1].toLowerCase()]
 }
-async function object(env,key,method,body,send) {
+async function object(env,key,method,body,send,probe=false) {
   const {region,bucket,accessKeyId,secretAccessKey}=settings(env)
   const type=contentType(key)
   need(type,'Invalid media path.',400)
   const client=new AwsClient({accessKeyId,secretAccessKey,region,service:'s3',retries:0})
   const req=await client.sign('https://s3.'+region+'.backblazeb2.com/'+bucket+'/assets/'+key,{
     method,body,redirect:'manual',signal:AbortSignal.timeout(20000),
-    headers:method==='PUT'?{'Content-Type':type}:{},
+    headers:method==='PUT'?{'Content-Type':type}:probe?{Range:'bytes=0-0'}:{},
   })
   return send(req)
 }
-export async function headMedia(env,key,send=fetch) {
+async function metadata(env,key,send) {
   const res=await object(env,key,'HEAD',undefined,send)
+  if(res.status!==405 && res.status<500)return res
+  // A gateway may reject HEAD even though the object is readable.
+  await res.body?.cancel()
+  const check=await object(env,key,'GET',undefined,send,true)
+  await check.body?.cancel()
+  return new Response(null,{status:check.status===206?200:check.status})
+}
+export async function headMedia(env,key,send=fetch) {
+  const res=await metadata(env,key,send)
   need(res.ok,'Asset metadata unavailable.',503)
   return res
 }
@@ -67,7 +76,7 @@ export async function media(req,env,ctx,cache=globalThis.caches?.default,send=fe
   let hit
   try {hit=await cache?.match(cacheKey)} catch {}
   if(hit)return new Response(head?null:hit.body,{headers:hit.headers})
-  const res=await object(env,key,req.method,undefined,send)
+  const res=head?await metadata(env,key,send):await object(env,key,req.method,undefined,send)
   if(!res.ok)return new Response(null,{status:res.status===404?404:502})
   const result=new Response(head?null:res.body,{headers:{
     'Content-Type':type,'Cache-Control':'public, max-age=86400',
