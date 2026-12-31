@@ -4,7 +4,7 @@ import {networks} from "./Social"
 
 const roles=["Chief of Delegate Affairs","Delegate Affairs","Founder","President","Advisor"]
 const phones=["7061760200","9334241135","7858886517","7050114104","7739433709"]
-const email="iris.summit.27@gmail.com", instagram="iris_summit_27"
+const email="contact@irissummit.online", instagram="iris_summit_27"
 function Icon({type}:{type:"whatsapp"|"instagram"|"email"}){
  return <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" aria-hidden="true">{type==="email"?<path d="M2 5h20v14H2zM2 5l10 8L22 5"/>:networks[type].icon}</svg>
 }
@@ -74,7 +74,7 @@ export function Contact(){
  <p>First conference? Bringing a school delegation? Reach the IRIS team for help with registration, committees and partnerships.</p>
  <div className="actions"><a href="#write" className="accent">Write a message ↓</a><a className="outline" href="#helplines">Helplines ↓</a></div></div><Stamp/></section>
  <section className="correspond" id="helplines"><div><small>01　/　Direct lines</small><h2>Secretariat <i>desk.</i></h2>
- <p>Choose any line to call or start a WhatsApp chat. For formal enquiries, email the Secretariat.</p><Channels/></div>
+ <p>Choose any line to call or start a WhatsApp chat. For general enquiries and technical support, email us.</p><Channels/></div>
  <div>{phones.map((n,i)=><div className="phoneLine" key={n}><span>{roles[i]}</span><a href={"tel:+91"+n} aria-label={"Call "+roles[i]}>Call ↗</a><a target="_blank" rel="noopener noreferrer" href={"https://wa.me/91"+n} aria-label={"WhatsApp "+roles[i]}><Icon type="whatsapp"/> WhatsApp ↗</a></div>)}</div></section>
  <Compose/></main>
 }

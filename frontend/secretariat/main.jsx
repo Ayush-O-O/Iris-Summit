@@ -174,7 +174,7 @@ function Login({ change = false, done }) {
         </button>
       )}
       {!change && (
-        <a href="mailto:iris.summit.27@gmail.com">Contact IRIS support</a>
+        <a href="mailto:contact@irissummit.online">Contact IRIS support</a>
       )}
     </form>
   )

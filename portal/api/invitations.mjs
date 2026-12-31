@@ -24,9 +24,12 @@ function invitation(i, event, origin, useDomainMail) {
   const roles = i.roles.join(' · ')
   const intro = 'You’re invited to join ' + event + '.'
   const instructions = 'Open the portal, choose Activate and enter this email address. Select Send or resend code, then enter the code and choose a password. If you already have a password, sign in instead.'
-  const sender = { name: 'IRIS Summit', email: useDomainMail ? 'contact@irissummit.online' : 'iris.summit.27@gmail.com' }
+  const sender = useDomainMail
+    ? { name: 'IRIS Secretariat', email: 'secretariat@irissummit.online' }
+    : { name: 'IRIS Summit', email: 'iris.summit.27@gmail.com' }
+  const replyTo = useDomainMail ? { name: 'IRIS Summit', email: 'contact@irissummit.online' } : sender
   return {
-    sender, replyTo: sender, to: [{email: i.email}], subject: 'Your IRIS Summit invitation',
+    sender, replyTo, to: [{email: i.email}], subject: 'Your IRIS Summit invitation',
     textContent: ['Hello ' + i.name + ',', intro, 'Positions — ' + roles, instructions, url, 'Keep your verification code private.'].filter(Boolean).join('\n\n'),
     htmlContent: `<div style="padding:24px 10px;background:#FAF8F5;color:#1E1E24;font:16px/1.55 Arial,sans-serif">
       <div style="max-width:520px;margin:auto;background:white;border-top:5px solid #D58A94">

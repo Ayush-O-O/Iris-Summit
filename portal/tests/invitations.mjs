@@ -47,8 +47,11 @@ test('only explicitly enabled domain mail switches invitation sender and replies
       return Response.json({messageId:'<test>'},{status:201})
     })
     await mailer.send(values, 'IRIS Prism')
-    assert.equal(payload.sender.email, flag === '1' ? 'contact@irissummit.online' : 'iris.summit.27@gmail.com')
-    assert.deepEqual(payload.replyTo, payload.sender)
+    assert.deepEqual(payload.sender, flag === '1'
+      ? {name:'IRIS Secretariat', email:'secretariat@irissummit.online'}
+      : {name:'IRIS Summit', email:'iris.summit.27@gmail.com'})
+    assert.deepEqual(payload.replyTo, flag === '1'
+      ? {name:'IRIS Summit', email:'contact@irissummit.online'} : payload.sender)
   }
 })
 
