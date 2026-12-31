@@ -81,9 +81,9 @@ function App(){
     </details>
   </nav>
   <a className="badge" href="/events">All events ↗</a>
-  <a className="accent" href={register}>Register Now ↗</a>
+  <a className="accent" href={register}>IRIS Prism ↗</a>
 <details className="profile"><summary aria-label="Profile"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></summary>
-    <div className="drop"><a href="/portal">Member sign in ↗</a><a href="/delegate-portal">Delegate Portal</a><a href="/prism#interest">Join interest list</a></div>
+    <div className="drop"><a href="/portal">Member sign in ↗</a><a href="/delegate-portal">Delegate Portal</a><a href="/prism#interest">Registration status</a></div>
   </details>
 </header>
 {route==="/contact"?<Contact/>:route==="/delegate-portal"?<DelegatePortal/>:route==="/events"||(entry&&route!=="/prism")?<EventPage entry={entry}/>:route==="/sponsorship"||route==="/fundraiser"?<Support sponsor={route==="/sponsorship"}/>:route==="/about"?<About/>:route==="/campus-ambassador"?<Campus/>:route==="/teams"?<Teams/>:route==="/committees"?<Chamber/>:["/prism","/iris-prism","/event-01","/summit"].includes(route)?<Prism/>:<Home show={show}/>}
@@ -104,7 +104,7 @@ function Home({show}:{show:(key:keyof typeof notices)=>void}){
       <h2>A student-led forum for debate and negotiation</h2>
       <p>IRIS brings school and college students together through a series of events. Each one asks you to take a position, listen closely and find common ground.</p>
       <div className="actions">
-        <a className="accent" href={register}>Register Now ↗</a>
+        <a className="accent" href={register}>IRIS Prism ↗</a>
         <a className="outline" href="/events">Explore events ↗</a>
       </div>
       <small className="stats"><a href="/prism">Event 01　/　IRIS Prism · Online ↗</a></small>
@@ -164,8 +164,8 @@ function Home({show}:{show:(key:keyof typeof notices)=>void}){
     <p>IRIS Prism is designed for school and college students. If you’re new to MUN, start with the <a href="/assets/dossier.txt" download>Prism delegate dossier ↓</a> for an introduction to committee procedure. Detailed eligibility criteria will follow.</p></details>
     <details><summary>Do all IRIS events follow the same format?</summary>
     <p>Each event has its own format and programme. IRIS Prism takes place online. Visit <a href="/events">our events page</a> for announcements.</p></details>
-    <details><summary>Does joining the interest list reserve a seat?</summary>
-    <p>No. Registration has yet to open. A seat and portfolio can only be confirmed after your application is confirmed.</p></details>
+    <details><summary>Can I reserve a seat for IRIS Prism?</summary>
+    <p>Registration hasn’t opened yet. We’ll post application dates and instructions on the IRIS Prism page.</p></details>
   </section>
 
   <section id="sponsorship" aria-labelledby="partner-title">

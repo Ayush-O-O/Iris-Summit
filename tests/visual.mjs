@@ -12,7 +12,7 @@ try{
  page.setDefaultTimeout(20000)
  const errors=[]
  page.on("pageerror",err=>{console.log(err);errors.push(err.message)})
- await page.route("**/api/**",route=>route.fulfill({json:route.request().url().endsWith("/waitlist")?{ok:true}:[{committee:"MARVEL",filled:17}]}))
+ await page.route("**/api/**",route=>route.fulfill({json:[{committee:"MARVEL",filled:17}]}))
  let shell
  for(const width of [1440,390,320,1024]){
   await page.setViewportSize({width,height:900})
@@ -29,8 +29,8 @@ try{
  }
  await page.goto(origin)
  await page.locator(".profile summary").click()
- await page.locator(".profile button").click()
- await page.waitForSelector("dialog[open]")
+ await page.locator('.profile a[href="/portal"]').waitFor()
+ await page.locator(".profile summary").click()
  await page.keyboard.press("Escape")
  await page.locator("#compare").click()
  assert.equal(await page.locator(".tier[open]").count(),3)
@@ -38,11 +38,10 @@ try{
  await page.waitForURL(origin+"/prism")
  await page.locator("#start").click()
  await page.locator("#reset").click()
- await page.fill("[name=name]","Test Delegate")
- await page.fill("[name=email]","test@example.com")
- await page.fill("[name=phone]","9000000000")
- await page.click("form button")
- await page.getByText(/You’re on the IRIS/).waitFor()
+ await page.locator('.prismLinks a[href="#interest"]').click()
+ await page.getByRole('heading',{name:'Registration opens soon.'}).waitFor()
+ assert.equal(await page.locator('#interest form').count(),0)
+ assert.equal(await page.locator('#interest a').getAttribute('href'),'/contact#write')
  await page.locator(".line").last().click()
  await page.waitForSelector(".floor")
  assert.equal(await page.locator("#centre").textContent(),"MARVEL")
@@ -58,5 +57,5 @@ try{
   await page.waitForSelector("main")
  }
  assert.deepEqual(errors,[])
- console.log("Public pages, aliases, responsive shell, profile, Prism, interest list and matrix passed.")
+ console.log("Public pages, aliases, responsive shell, profile, Prism, registration status and matrix passed.")
 }finally{await browser?.close();server.kill()}

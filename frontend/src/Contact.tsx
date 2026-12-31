@@ -18,7 +18,7 @@ export function Footer(){
  return <footer className="irisFoot">
  <div className="footIntro"><a className="brand" href="/"><img src="/assets/logo.webp" alt=""/>IRIS Summit</a>
  <p>Bridging diplomacy.<br/><i>Shaping constitutional prestige.</i></p>
- <a className="accent" href={register}>Register Now ↗</a></div>
+ <a className="accent" href={register}>IRIS Prism ↗</a></div>
  <div><small>Explore IRIS</small>
  <a href="/">Home</a><a href="/about">Our story</a><a href="/events">All events</a><a href="/committees">Committees &amp; Councils</a><a href="/delegate-portal">Delegate Portal</a></div>
  <div><small>Get involved</small><a href="/teams">Secretariat &amp; Teams</a><a href="/campus-ambassador">Campus Ambassadors</a><a href="/fundraiser">Fundraiser</a><a href="/sponsorship">Sponsorship</a><a href="/contact">Contact us</a></div>

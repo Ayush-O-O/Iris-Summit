@@ -9,6 +9,11 @@ import {publicCounts} from '../lib/supabase.ts'
 import {json} from '../portal/api/service.mjs'
 import events from '../frontend/events.json'
 
+const publicOrigin='https://irissummit.online'
+const publicPages=new Set(['/','/events','/prism','/committees','/sponsorship','/fundraiser','/contact'])
+const sitemap='<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+
+  [...publicPages].map(path=>`<url><loc>${publicOrigin}${path}</loc></url>`).join('')+'</urlset>'
+
 const links=new Map(Object.entries({
   '/':'index','/portal':'portal/index','/prism':'event-01','/iris-prism':'event-01','/summit':'event-01',
   ...Object.fromEntries(['teams','about','contact','committees','event-01','campus-ambassador','events','delegate-portal','fundraiser','sponsorship'].map(x=>['/'+x,x]))
@@ -25,10 +30,14 @@ async function route(req,env,ctx){
   if(origin!==env.APP_ORIGIN)env={...env,APP_ORIGIN:origin}
   if(path.startsWith('/media/'))return media(req,env,ctx)
   const get=req.method==='GET'
+  if((get||req.method==='HEAD') && url.origin===publicOrigin){
+    if(path==='/sitemap.xml')return new Response(get?sitemap:null,{headers:{'Content-Type':'application/xml; charset=utf-8'}})
+    if(path==='/robots.txt')return new Response(get?`User-agent: *\nAllow: /\nSitemap: ${publicOrigin}/sitemap.xml\n`:null,{headers:{'Content-Type':'text/plain; charset=utf-8'}})
+  }
   if(path.startsWith('/api/')){
     if(!get && req.method!=='POST')return json({error:'Method not allowed'},405)
     if(path==='/api/contributions' && get)return json({open:false})
-    if(['/api/contributions','/api/waitlist'].includes(path))return json({error:'Closed during staging.'},403)
+    if(['/api/contributions','/api/waitlist'].includes(path))return json({error:'Submissions are currently closed.'},403)
     if(url.origin!==env.APP_ORIGIN)return json({error:'Check APP_ORIGIN in Worker settings.'},403)
     if(path==='/api/seat-counts' && get){
       if(url.search)return json({error:'Query parameters not accepted.'},400)
@@ -58,10 +67,13 @@ export default {
  async fetch(req,env,ctx){
    let res
    try {res=await route(req,env,ctx)}
-   catch {console.error('IRIS staging request failed');res=json({error:'Staging service unavailable'},503)}
+   catch {console.error('IRIS request failed');res=json({error:'Service temporarily unavailable.'},503)}
    const out=new Response(res.body,res)
    out.headers.set('Cache-Control','private, no-store')
-   out.headers.set('X-Robots-Tag','noindex, nofollow')
+   const url=new URL(req.url)
+   if(url.origin===publicOrigin && out.status===200 && publicPages.has(url.pathname) && out.headers.get('Content-Type')?.startsWith('text/html')){
+     out.headers.set('Link',`<${publicOrigin}${url.pathname}>; rel="canonical"`)
+   }else out.headers.set('X-Robots-Tag','noindex, nofollow')
    out.headers.set('X-Content-Type-Options','nosniff')
    out.headers.set('Referrer-Policy','no-referrer')
    out.headers.set('X-Frame-Options','DENY')
