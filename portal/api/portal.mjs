@@ -358,7 +358,7 @@ export function workspace(rows, user, scope = {}, now = Date.now()) {
       )
   }
   if (role === 'Founder') {
-    const assets = page('Public assets', 'Only upload material approved for public sharing. Staging links still require the staging password.')
+    const assets = page('Public assets', 'Only upload material approved for public sharing. Anyone with a link can open these files.')
     act(assets, 'publishAsset', 'Upload public asset', [text, file('PDF, JPEG, PNG or WebP · up to 5 MB', false, 'media')], v => {
       const ext = {'application/pdf':'pdf','image/png':'png','image/jpeg':'jpg','image/webp':'webp'}[v.file.type]
       check(ext, 'Select a PDF, JPEG, PNG or WebP.')

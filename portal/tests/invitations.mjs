@@ -61,6 +61,7 @@ test('authorized save precedes branded send, status query sends no mail, activat
   assert.match(payload.htmlContent,/Technical &amp; Digital Operations/)
   assert.ok(payload.htmlContent.includes(env.APP_ORIGIN+'/portal'))
   assert.ok(!JSON.stringify(payload).includes(env.STAGING_PASSWORD))
+  assert.doesNotMatch(payload.textContent + payload.htmlContent, /staging access|private test site/i)
   const i = f.invitation()
   assert.equal(i.status,'Pending')
   assert.equal(f.as().view.pages.Members.rows[0].delivery,'Accepted by Brevo')

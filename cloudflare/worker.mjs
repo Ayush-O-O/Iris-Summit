@@ -1,5 +1,4 @@
 import {media} from '../portal/production/media.mjs'
-import {timingSafeEqual} from 'node:crypto'
 import {withCookies} from './cookies.mjs'
 import {portal} from '../portal/server.js'
 import {POST as account} from '../app/api/account/route.js'
@@ -14,16 +13,8 @@ const links=new Map(Object.entries({
   ...Object.fromEntries(['teams','about','contact','committees','event-01','campus-ambassador','events','delegate-portal','fundraiser','sponsorship'].map(x=>['/'+x,x]))
 }))
 for(const e of events)if(!links.has('/event-'+e.number))links.set('/event-'+e.number,'events')
-function authorized(req,env){
-  const actual=Buffer.from(req.headers.get('authorization')||'')
-  const expected=Buffer.from('Basic '+Buffer.from('iris:'+env.STAGING_PASSWORD).toString('base64'))
-  return actual.length===expected.length && timingSafeEqual(actual,expected)
-}
 async function route(req,env,ctx){
   const url=new URL(req.url),path=url.pathname
-  if(!env.STAGING_PASSWORD || env.STAGING_PASSWORD.length<16)
-    return new Response('Staging locked. Configure a private test password.',{status:503})
-  if(!authorized(req,env))return new Response('Private IRIS staging',{status:401,headers:{'WWW-Authenticate':'Basic realm="IRIS staging"'}})
   if(path.startsWith('/media/'))return media(req,env,ctx)
   const get=req.method==='GET'
   if(path.startsWith('/api/')){

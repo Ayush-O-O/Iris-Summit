@@ -19,22 +19,21 @@ export function startMail(now, previous) {
 }
 const escape = s => String(s).replaceAll('&', '&amp;').replaceAll('<', '&lt;')
   .replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#39;')
-function invitation(i, event, origin, staging) {
+function invitation(i, event, origin) {
   const url = origin + '/portal'
   const roles = i.roles.join(' · ')
   const intro = 'You’re invited to join ' + event + '.'
   const instructions = 'Open the portal, choose Activate and enter this email address. Select Send or resend code, then enter the code and choose a password. If you already have a password, sign in instead.'
-  const gate = staging ? 'This is a private test site. Ask the Secretariat separately for staging access.' : ''
   const sender = { name: 'IRIS Summit', email: 'iris.summit.27@gmail.com' }
   return {
     sender, replyTo: sender, to: [{email: i.email}], subject: 'Your IRIS Summit invitation',
-    textContent: ['Hello ' + i.name + ',', intro, 'Positions — ' + roles, instructions, gate, url, 'Keep your verification code private.'].filter(Boolean).join('\n\n'),
+    textContent: ['Hello ' + i.name + ',', intro, 'Positions — ' + roles, instructions, url, 'Keep your verification code private.'].filter(Boolean).join('\n\n'),
     htmlContent: `<div style="padding:24px 10px;background:#FAF8F5;color:#1E1E24;font:16px/1.55 Arial,sans-serif">
       <div style="max-width:520px;margin:auto;background:white;border-top:5px solid #D58A94">
       <div style="background:#1E1E24;color:#F7E7CE;padding:20px 24px;font:26px Georgia,serif">IRIS Summit</div>
       <div style="padding:24px"><p>Hello ${escape(i.name)},</p><h1 style="font:26px Georgia,serif">${escape(intro)}</h1>
       <p style="background:#F7E7CE;padding:14px"><b>Your positions</b><br>${escape(roles)}</p>
-      <p>${instructions}</p>${gate ? '<p>' + gate + '</p>' : ''}
+      <p>${instructions}</p>
       <a href="${escape(url)}" style="display:inline-block;background:#803849;color:white;padding:12px 20px;border-radius:6px">Open IRIS Portal</a>
       <p style="font-size:13px">Keep your verification code private. If you weren’t expecting this invitation, you can ignore it or reply to the IRIS Secretariat.</p></div></div></div>`,
   }
@@ -53,7 +52,7 @@ export function brevo(env, limit, request = fetch) {
       }
       const response = await request(endpoint + 'email', {
         method:'POST', headers, signal:AbortSignal.timeout(8000), redirect:'manual',
-        body:JSON.stringify(invitation(i, event, env.APP_ORIGIN, env.IRIS_WORKER_STAGE === '1')),
+        body:JSON.stringify(invitation(i, event, env.APP_ORIGIN)),
       })
       if (response.status === 429) return {state:'limited'}
       if (!response.ok) return {state:response.status >= 500 ? 'unknown' : 'rejected'}
