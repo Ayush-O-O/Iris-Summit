@@ -25,7 +25,7 @@ Open the address under Domains in a fresh browser. Verify / and /portal load wit
 
 ## Member invitation email
 
-Set BREVO_API_KEY as a Worker runtime secret for Brevo transactional email. Use a Brevo API key, never an SMTP password. Verify iris.summit.27@gmail.com as a sender in that account. No database migration is needed. Pending invitations created before this change need an explicit Resend invitation. Existing users with access receive the usual in-app membership update.
+Set BREVO_API_KEY as a Worker runtime secret for Brevo transactional email. Use a Brevo API key, never an SMTP password. With IRIS_DOMAIN_MAIL=1, verify secretariat@irissummit.online as the Brevo sender. Replies go to contact@irissummit.online. In Supabase Auth, use noreply@irissummit.online for SMTP and paste the output of `node ops/auth-email.mjs` into both Confirm signup and Magic link. Use “Your IRIS Summit verification code” as the subject. Set the Site URL to https://irissummit.online and check the portal redirect allowlist. No database migration is needed. Pending invitations created before this change need an explicit Resend invitation. Existing users with access receive the usual in-app membership update.
 
 After adding a controlled test address, check Members for the send result. Check delivery queries Brevo for the latest attempt. Accepted means Brevo queued the email. Delivered means the recipient server accepted it. Neither proves inbox placement. If the outcome is unknown, inspect Brevo transactional logs before resending. The invitation contains no credentials. Use Activate and Send or resend code to request the separate Supabase OTP.
 

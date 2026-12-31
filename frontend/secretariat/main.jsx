@@ -69,7 +69,7 @@ const icon = (k) =>
               ? 0
               : 3
 function Login({ change = false, done }) {
-  const [mode, set] = useState(change ? 'activate' : 'login'),
+  const [mode, set] = useState(() => change || new URLSearchParams(location.search).get('mode') === 'activate' ? 'activate' : 'login'),
     [message, msg] = useState(''),
     [visible, show] = useState(false),
     [busy, wait] = useState(false)
@@ -82,7 +82,14 @@ function Login({ change = false, done }) {
     try {
       const data = await account({ ...Object.fromEntries(f), mode: action })
       if (data.message) msg(data.message)
-      else done()
+      else {
+        if (!change && new URLSearchParams(location.search).get('mode') === 'activate') {
+          const url = new URL(location.href)
+          url.searchParams.delete('mode')
+          history.replaceState(history.state, '', url)
+        }
+        done()
+      }
     } catch (e) {
       msg(e.message)
     } finally {

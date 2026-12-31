@@ -75,7 +75,12 @@ test('authorized save precedes branded send, status query sends no mail, activat
   assert.deepEqual(payload.to,[{email:values.email}])
   assert.match(payload.htmlContent,/Test &lt;img&gt;/)
   assert.match(payload.htmlContent,/Technical &amp; Digital Operations/)
-  assert.ok(payload.htmlContent.includes(env.APP_ORIGIN+'/portal'))
+  for (const part of [payload.htmlContent, payload.textContent]) {
+    assert.ok(part.includes(env.APP_ORIGIN+'/portal?mode=activate'))
+    assert.doesNotMatch(part, /localhost|workers\.dev|portal\/index\.html/)
+  }
+  assert.ok(payload.htmlContent.includes('href="'+env.APP_ORIGIN+'/portal"'))
+  assert.ok(payload.htmlContent.includes('mailto:'+payload.replyTo.email))
   assert.ok(!JSON.stringify(payload).includes(env.STAGING_PASSWORD))
   assert.doesNotMatch(payload.textContent + payload.htmlContent, /staging access|private test site/i)
   const i = f.invitation()

@@ -1,3 +1,4 @@
+import { emailLayout, escape } from './email-layout.mjs'
 import { uid, need } from './roles.mjs'
 
 const labels = {
@@ -17,28 +18,30 @@ export function startMail(now, previous) {
   need(!previous || now - previous.at >= 60000, 'Wait one minute before resending.', 429)
   return { attempt: uid(), at: now, state: 'sending' }
 }
-const escape = s => String(s).replaceAll('&', '&amp;').replaceAll('<', '&lt;')
-  .replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#39;')
 function invitation(i, event, origin, useDomainMail) {
   const url = origin + '/portal'
   const roles = i.roles.join(' · ')
-  const intro = 'You’re invited to join ' + event + '.'
-  const instructions = 'Open the portal, choose Activate and enter this email address. Select Send or resend code, then enter the code and choose a password. If you already have a password, sign in instead.'
+  const intro = 'You’re invited to join the team for ' + event + '.'
+  const instructions = 'Use this email address to request a code. Enter it in the portal, choose a password and select Verify and continue.'
+  const notice = 'Never share your verification code. If you weren’t expecting this invitation, you can ignore it.'
   const sender = useDomainMail
     ? { name: 'IRIS Secretariat', email: 'secretariat@irissummit.online' }
     : { name: 'IRIS Summit', email: 'iris.summit.27@gmail.com' }
   const replyTo = useDomainMail ? { name: 'IRIS Summit', email: 'contact@irissummit.online' } : sender
   return {
     sender, replyTo, to: [{email: i.email}], subject: 'Your IRIS Summit invitation',
-    textContent: ['Hello ' + i.name + ',', intro, 'Positions — ' + roles, instructions, url, 'Keep your verification code private.'].filter(Boolean).join('\n\n'),
-    htmlContent: `<div style="padding:24px 10px;background:#FAF8F5;color:#1E1E24;font:16px/1.55 Arial,sans-serif">
-      <div style="max-width:520px;margin:auto;background:white;border-top:5px solid #D58A94">
-      <div style="background:#1E1E24;color:#F7E7CE;padding:20px 24px;font:26px Georgia,serif">IRIS Summit</div>
-      <div style="padding:24px"><p>Hello ${escape(i.name)},</p><h1 style="font:26px Georgia,serif">${escape(intro)}</h1>
-      <p style="background:#F7E7CE;padding:14px"><b>Your positions</b><br>${escape(roles)}</p>
-      <p>${instructions}</p>
-      <a href="${escape(url)}" style="display:inline-block;background:#803849;color:white;padding:12px 20px;border-radius:6px">Open IRIS Portal</a>
-      <p style="font-size:13px">Keep your verification code private. If you weren’t expecting this invitation, you can ignore it or reply to the IRIS Secretariat.</p></div></div></div>`,
+    textContent: ['Hello ' + i.name + ',', intro, 'Your roles — ' + roles,
+      'Activate your account at ' + url + '?mode=activate', instructions,
+      'Already have a password? Sign in at ' + url, notice, 'Questions? ' + replyTo.email].join('\n\n'),
+    htmlContent: emailLayout({
+      origin, support: replyTo.email, heading: 'Your team invitation',
+      content: `<p>Hello ${escape(i.name)},</p><p>${escape(intro)}</p>
+        <p style="padding:15px;background:#F7E7CE;border-left:4px solid #D58A94"><b>Your roles</b><br>${escape(roles)}</p>
+        <p>${instructions}</p>`,
+      button: 'Activate account',
+      after: `Already have a password? <a href="${escape(url)}" style="color:#783647">Sign in</a>`,
+      notice,
+    }),
   }
 }
 const endpoint = 'https://api.brevo.com/v3/smtp/'
