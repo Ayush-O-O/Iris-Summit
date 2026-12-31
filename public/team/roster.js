@@ -29,7 +29,7 @@ window.IRIS_TEAM = [
     "group": "secretariat",
     "role": "Secretary General",
     "name": "Amish",
-    "image": "/team/photos/secgen.webp"
+    "image": ""
   },
   {
     "group": "secretariat",
@@ -60,7 +60,7 @@ window.IRIS_TEAM = [
     "group": "advisory",
     "role": "Advisor",
     "name": "Devpreeti",
-    "image": "/team/photos/advisor2.webp"
+    "image": ""
   },
   {
     "group": "usg",
@@ -90,19 +90,19 @@ window.IRIS_TEAM = [
     "group": "usg",
     "role": "USG Technical & Digital Operations",
     "name": "Ansh Singh",
-    "image": "/team/photos/usgtech.webp"
+    "image": ""
   },
   {
     "group": "usg",
     "role": "USG Creative & GD",
     "name": "Naitik Nayan",
-    "image": "/team/photos/usgtech.webp"
+    "image": ""
   },
   {
     "group": "usg",
     "role": "USG Creative & GD",
     "name": "Vandana",
-    "image": "/team/photos/usgtech.webp"
+    "image": ""
   },
   {
     "group": "usg",
