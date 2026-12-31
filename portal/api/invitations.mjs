@@ -19,12 +19,12 @@ export function startMail(now, previous) {
 }
 const escape = s => String(s).replaceAll('&', '&amp;').replaceAll('<', '&lt;')
   .replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#39;')
-function invitation(i, event, origin) {
+function invitation(i, event, origin, useDomainMail) {
   const url = origin + '/portal'
   const roles = i.roles.join(' · ')
   const intro = 'You’re invited to join ' + event + '.'
   const instructions = 'Open the portal, choose Activate and enter this email address. Select Send or resend code, then enter the code and choose a password. If you already have a password, sign in instead.'
-  const sender = { name: 'IRIS Summit', email: 'iris.summit.27@gmail.com' }
+  const sender = { name: 'IRIS Summit', email: useDomainMail ? 'contact@irissummit.online' : 'iris.summit.27@gmail.com' }
   return {
     sender, replyTo: sender, to: [{email: i.email}], subject: 'Your IRIS Summit invitation',
     textContent: ['Hello ' + i.name + ',', intro, 'Positions — ' + roles, instructions, url, 'Keep your verification code private.'].filter(Boolean).join('\n\n'),
@@ -52,7 +52,7 @@ export function brevo(env, limit, request = fetch) {
       }
       const response = await request(endpoint + 'email', {
         method:'POST', headers, signal:AbortSignal.timeout(8000), redirect:'manual',
-        body:JSON.stringify(invitation(i, event, env.APP_ORIGIN)),
+        body:JSON.stringify(invitation(i, event, env.APP_ORIGIN, env.IRIS_DOMAIN_MAIL === '1')),
       })
       if (response.status === 429) return {state:'limited'}
       if (!response.ok) return {state:response.status >= 500 ? 'unknown' : 'rejected'}

@@ -39,6 +39,19 @@ function fixture(request, config = env) {
     as:role=>workspace(rows, me.id, {role})}
 }
 
+test('only explicitly enabled domain mail switches invitation sender and replies', async()=>{
+  for (const flag of [undefined, '0', '1']) {
+    let payload
+    const mailer = brevo({...env, IRIS_DOMAIN_MAIL:flag}, noop, async (_, options)=>{
+      payload = JSON.parse(options.body)
+      return Response.json({messageId:'<test>'},{status:201})
+    })
+    await mailer.send(values, 'IRIS Prism')
+    assert.equal(payload.sender.email, flag === '1' ? 'contact@irissummit.online' : 'iris.summit.27@gmail.com')
+    assert.deepEqual(payload.replyTo, payload.sender)
+  }
+})
+
 test('authorized save precedes branded send, status query sends no mail, activation still works', async()=>{
   let calls = 0, payload, committed, query
   const f = fixture(async(url, options)=>{
