@@ -8,7 +8,7 @@ export function keyResponse(get){
 }
 
 const state='iris:indexnow:v1'
-export async function notify(redis,assets,send=fetch){
+export async function notify(redis,assets,send=(url,init)=>globalThis.fetch(url,init)){
   const response=await assets.fetch(new Request(publicOrigin+'/indexnow-pages.json'))
   if(!response.ok)throw Error('Missing manifest')
   const hashes=await response.json()
@@ -19,19 +19,19 @@ export async function notify(redis,assets,send=fetch){
   if(!changed.length)return
   // Coordinate isolates and back off on failure. New builds get their own lock.
   const id=paths.map(path=>hashes[path].slice(0,16)).join('-')
-  if(!await redis.set(state+':lock:'+id,1,{nx:true,ex:1800}))return
+  if(!await redis.set(state+':bing:lock:'+id,1,{nx:true,ex:1800}))return
   const request={
     method:'POST',headers:{'Content-Type':'application/json; charset=utf-8'},
-    signal:AbortSignal.timeout(10000),redirect:'error',
+    signal:AbortSignal.timeout(15000),redirect:'manual',
     body:JSON.stringify({host:new URL(publicOrigin).hostname,key,keyLocation:publicOrigin+keyPath,
       urlList:changed.map(path=>publicOrigin+path)})
   }
   let status
   try{
-    const result=await send('https://api.indexnow.org/indexnow',request)
+    const result=await send('https://www.bing.com/indexnow',request)
     status=result.status
   }catch(error){
-    status=error?.name==='TimeoutError'?'timeout':'network'
+    status=error?.name==='TimeoutError'?'timeout':error?.name==='TypeError'?'fetch-type-error':'network'
   }
   const attempt={status,count:changed.length,at:new Date().toISOString(),source:'worker'}
   console.log('IndexNow',status,changed.length)

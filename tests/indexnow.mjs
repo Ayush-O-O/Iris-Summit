@@ -14,7 +14,7 @@ const redis={get:k=>data.get(k),set(k,v,opts){
 const requests=[]
 let status=202
 const send=async(url,init)=>{
-  assert.equal(url,'https://api.indexnow.org/indexnow')
+  assert.equal(url,'https://www.bing.com/indexnow')
   const body=JSON.parse(init.body)
   assert.equal(body.key,await keyResponse(true).text())
   assert.equal(body.keyLocation,publicOrigin+keyPath)
