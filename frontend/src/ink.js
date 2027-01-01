@@ -1,5 +1,6 @@
 // Load in both page heads, before the first paint.
 (() => {
+  if (typeof document === 'undefined') return;
   const colour = '#191718';
   const key = 'iris:ink:arrival';
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');

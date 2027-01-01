@@ -1,15 +1,18 @@
-import {useState} from 'react'
+import {useState,useEffect} from 'react'
 import {Portrait} from './Directory'
 
-const roster=(window.IRIS_TEAM||[]).filter(m=>m.group==='ca'&&m.name?.trim())
+const roster=(typeof window==='undefined'?[]:window.IRIS_TEAM||[]).filter(m=>m.group==='ca'&&m.name?.trim())
  .sort((a,b)=>a.name!.localeCompare(b.name!,'en',{sensitivity:'base',numeric:true}))
 const size=12
 export function Ambassadors(){
+ const [ready,setReady]=useState(false)
+ useEffect(()=>setReady(true),[])
  const [query,search]=useState('')
  const [page,turn]=useState(0)
  const matches=roster.filter(m=>m.name!.toLowerCase().includes(query.trim().toLowerCase()))
  const pages=Math.ceil(matches.length/size)
  const start=page*size
+ if(!ready)return null
  return <section className="ca-directory" id="ambassadors" aria-labelledby="ca-heading">
   <div className="rail">04　/　Campus network <span className="rule"/></div>
   <div className="ca-inner">

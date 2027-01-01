@@ -8,7 +8,7 @@ export function Prism(){
   <div>
    <small>Event 01　 /　 Registration coming soon</small>
    <h1>IRIS<br/><i>Prism</i></h1>
-   <p className="lead">IRIS Prism opens the IRIS Summit series online. Take a position, negotiate with fellow delegates and draft a resolution together.</p>
+   <p className="lead">IRIS Prism is the first online Model United Nations (MUN) conference from IRIS Summit. Take a position, negotiate with fellow delegates and draft a resolution together.</p>
    <div className="prismLinks">
     <a className="cta" href="#interest">Registration status <span>↓</span></a>
     <a href="#committees">Committees <span>↓</span></a>
@@ -45,7 +45,16 @@ export function Prism(){
  <div><p>We’ll post application dates and instructions here. In the meantime, explore the committees or contact us about bringing a school delegation.</p>
  <a className="cta" href="/contact#write">Contact the Secretariat ↗</a></div>
 </section>
-<details><summary>What should I practise?</summary>
+<details id="dates"><summary>When is IRIS Prism?</summary>
+  <p>The date, start time and registration window have yet to be announced. Check <a href="#interest"><u>registration status</u></a> before making plans.</p>
+ </details>
+ <details id="seats"><summary>How do I check available seats?</summary>
+  <p>Open <a href="/committees"><u>Committees &amp; Councils</u></a>, select a committee and choose “Check live seat matrix”. Each room has 30 seats. Solid marks show filled seats. Individual portfolio assignments stay private.</p>
+ </details>
+ <details id="delegations"><summary>Can I bring a school delegation?</summary>
+  <p><a href="/contact#write"><u>Contact the Secretariat</u></a> with your school name, estimated group size and committee preferences to ask about group registration.</p>
+ </details>
+ <details><summary>What should I practise?</summary>
   <ol>
    <li>Choose a topic you know well and state your position in one sentence.</li>
    <li>Explain who the issue affects and give one example.</li>

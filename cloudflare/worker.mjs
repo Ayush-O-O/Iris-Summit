@@ -10,22 +10,31 @@ import {publicCounts} from '../lib/supabase.ts'
 import {json} from '../portal/api/service.mjs'
 import events from '../frontend/events.json'
 
-const publicOrigin='https://irissummit.online'
-const publicPages=new Set(['/','/events','/prism','/committees','/sponsorship','/fundraiser','/contact'])
+import {pages,publicOrigin} from './public-pages.mjs'
+const publicPages=new Set(Object.keys(pages))
 const sitemap='<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+
   [...publicPages].map(path=>`<url><loc>${publicOrigin}${path}</loc></url>`).join('')+'</urlset>'
 
-const links=new Map(Object.entries({
-  '/':'index','/portal':'portal/index','/prism':'event-01','/iris-prism':'event-01','/summit':'event-01',
-  ...Object.fromEntries(['teams','about','contact','committees','event-01','campus-ambassador','events','delegate-portal','fundraiser','sponsorship'].map(x=>['/'+x,x]))
-}))
-for(const e of events)if(!links.has('/event-'+e.number))links.set('/event-'+e.number,'events')
+const links=new Map(Object.entries(pages).map(([path,[file]])=>[path,file]))
+links.set('/portal','portal/index')
+links.set('/teams','teams')
+links.set('/delegate-portal','delegate-portal')
+const aliases=new Map([['/index','/'],['/iris-prism','/prism'],['/summit','/prism'],['/event-01','/prism']])
+for(const [path,[file]] of Object.entries(pages)){
+  aliases.set('/'+file+'.html',path)
+  if(path!=='/')aliases.set(path+'/',path)
+}
+for(const e of events)if(!links.has('/event-'+e.number))links.set('/event-'+e.number,'event-preview')
 async function route(req,env,ctx){
   const url=new URL(req.url),path=url.pathname
   if(url.origin==='http://irissummit.online' || url.origin==='http://www.irissummit.online' || url.origin==='https://www.irissummit.online'){
     if(!['GET','HEAD'].includes(req.method))return json({error:'Use the main HTTPS domain.'},403)
     url.protocol='https:'
     url.hostname='irissummit.online'
+    return Response.redirect(url.href,308)
+  }
+  if(aliases.has(path) && ['GET','HEAD'].includes(req.method)){
+    url.pathname=aliases.get(path)
     return Response.redirect(url.href,308)
   }
   const origin=requestOrigin(req.url,env)
@@ -78,7 +87,9 @@ export default {
    if(!publicAsset)out.headers.set('Cache-Control','private, no-store')
    if(url.origin===publicOrigin && out.status===200 && publicPages.has(url.pathname) && out.headers.get('Content-Type')?.startsWith('text/html')){
      out.headers.set('Link',`<${publicOrigin}${url.pathname}>; rel="canonical"`)
-   }else out.headers.set('X-Robots-Tag','noindex, nofollow')
+   }else if(url.origin!==publicOrigin || !['/sitemap.xml','/robots.txt','/iris-summit.png','/iris-emblem.png','/iris-icon.png'].includes(url.pathname)){
+     out.headers.set('X-Robots-Tag','noindex, nofollow')
+   }
    out.headers.set('X-Content-Type-Options','nosniff')
    out.headers.set('Referrer-Policy','no-referrer')
    out.headers.set('X-Frame-Options','DENY')

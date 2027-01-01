@@ -11,7 +11,7 @@ const groups = [
 ]
 type Member = {group:string;role:string;name?:string;image?:string;focus?:string;bio?:string;socials?:Links;trimBlack?:boolean}
 declare global {interface Window {IRIS_TEAM?:Member[]}}
-const roster=Array.isArray(window.IRIS_TEAM)?window.IRIS_TEAM.filter(m=>m?.role?.trim()):[]
+const roster=typeof window!=='undefined'&&Array.isArray(window.IRIS_TEAM)?window.IRIS_TEAM.filter(m=>m?.role?.trim()):[]
 const displayName=(m:Member)=>m.name?.trim()||'To be announced'
 
 export function Portrait({member,full=false,preview}:{member:Member;full?:boolean;preview?:string}){

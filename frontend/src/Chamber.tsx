@@ -32,10 +32,11 @@ function current(){
  return Math.max(0,committees.findIndex(c=>location.hash==="#"+encodeURIComponent(c.code)))
 }
 export function Chamber(){
- const [index,setIndex]=useState(current)
+ const [index,setIndex]=useState(0)
  const [matrix,setMatrix]=useState(false)
  useEffect(()=>{
   const change=()=>setIndex(current())
+  change()
   window.addEventListener("hashchange",change)
   return ()=>window.removeEventListener("hashchange",change)
  },[])
@@ -82,6 +83,7 @@ export function Chamber(){
  <button className="accent" onClick={()=>setMatrix(true)}>Check live seat matrix ↗</button>
  </article></section>
  <section className="prep"><div><small>Before the session</small><h2>Prepare for {c.code}</h2></div><p>{c.prep}</p></section>
+ <div className="rail"><a href="/prism#interest">Check registration status ↗</a><span className="ticks"/><a href="/contact#write">Ask IRIS ↗</a></div>
  {matrix&&<Matrix key={c.code} code={c.code} close={()=>setMatrix(false)}/>}
  </main>
 }

@@ -28,3 +28,6 @@ for (const file of await readdir('dist',{recursive:true})) {
   const html = await readFile(path,'utf8')
   await writeFile(path,html.replace(/<title>/i,icon + '\n<title>'))
 }
+// Keep sealed previews separate from the rendered events index.
+await cp('dist/events.html','dist/event-preview.html')
+await import('./prerender.mjs')

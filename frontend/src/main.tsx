@@ -5,7 +5,7 @@ import tiers from "./tiers.json"
 import {About} from "./About"
 import {Campus} from "./Campus"
 import {useEffect,useRef,useState} from 'react'
-import {createRoot} from 'react-dom/client'
+import {createRoot,hydrateRoot} from 'react-dom/client'
 import {mountEngraving} from './engrave'
 import {Directory} from './Directory'
 
@@ -13,13 +13,13 @@ import './ink.js'
 import {startHome} from './homeEffects.js'
 import {Prism} from './Prism'
 import {Chamber} from './Chamber'
-document.body.classList.toggle("team-page",/^\/teams(\.html)?\/?$/.test(location.pathname))
+if(typeof document!=="undefined")document.body.classList.toggle("team-page",/^\/teams(\.html)?\/?$/.test(location.pathname))
 const notices = {
   "Before the summit": "Read your mandate. Find two reliable sources for your assigned position, write a one-minute opening statement and identify one compromise you could accept.",
   "On the floor": "Raise your placard to request the floor. Once recognised, address the chair, state your position and propose a specific change. Follow the chair’s instructions for motions and voting.",
   "School delegations": "Choose a faculty adviser, collect expressions of interest and note each student’s preferred role. Wait for eligibility and group registration details before making travel arrangements.",
 };
-function App(){
+export function App({path}:{path:string}){
   const dialog=useRef<HTMLDialogElement>(null)
   const [topic,setTopic]=useState<keyof typeof notices>("Before the summit")
   const [expanded,setExpanded]=useState(false)
@@ -46,10 +46,10 @@ function App(){
     document.addEventListener("keydown",escape)
     return ()=>{media.removeEventListener("change",reset);document.removeEventListener("click",closeMenus);document.removeEventListener("keydown",escape)}
   },[])
-  const route=location.pathname.replace(/(\.html|\/)$/,"")
+  const route=path.replace(/(\.html|\/)$/,"")
   const entry=events.find(e=>eventUrl(e)===route)
   useEffect(()=>{
-    document.title=route===""||route==="/index"?"IRIS Summit":(route==="/contact"?"Contact":route==="/delegate-portal"?"Delegate Portal":entry?title(entry):route==="/events"?"Events":route==="/fundraiser"?"Fundraiser":route==="/sponsorship"?"Sponsorship":route==="/about"?"Our Story":route==="/campus-ambassador"?"Campus Ambassadors":route==="/teams"?"Secretariat & Teams":route==="/committees"?"Committees & Councils":"IRIS Prism")+" • IRIS Summit"
+    if(!document.querySelector('link[rel="canonical"]'))document.title=route===""||route==="/index"?"IRIS Summit":(route==="/contact"?"Contact":route==="/delegate-portal"?"Delegate Portal":entry?title(entry):route==="/events"?"Events":route==="/fundraiser"?"Fundraiser":route==="/sponsorship"?"Sponsorship":route==="/about"?"Our Story":route==="/campus-ambassador"?"Campus Ambassadors":route==="/teams"?"Secretariat & Teams":route==="/committees"?"Committees & Councils":"IRIS Prism")+" • IRIS Summit"
     const id=location.hash.slice(1)
     if(id)document.getElementById(id)?.scrollIntoView()
   },[])
@@ -102,7 +102,7 @@ function Home({show}:{show:(key:keyof typeof notices)=>void}){
       <small>IRIS Summit · Student-led</small>
       <h1>Bridging Diplomacy.<br/>Shaping Constitutional<br/>Prestige.</h1>
       <h2>A student-led forum for debate and negotiation</h2>
-      <p>IRIS brings school and college students together through a series of events. Each one asks you to take a position, listen closely and find common ground.</p>
+      <p>IRIS Summit is a student-led Model United Nations (MUN) series for school and college students. At IRIS Prism, our first online conference, delegates debate in five committees.</p>
       <div className="actions">
         <a className="accent" href={register}>IRIS Prism ↗</a>
         <a className="outline" href="/events">Explore events ↗</a>
@@ -165,7 +165,7 @@ function Home({show}:{show:(key:keyof typeof notices)=>void}){
     <details><summary>Do all IRIS events follow the same format?</summary>
     <p>Each event has its own format and programme. IRIS Prism takes place online. Visit <a href="/events">our events page</a> for announcements.</p></details>
     <details><summary>Can I reserve a seat for IRIS Prism?</summary>
-    <p>Registration hasn’t opened yet. We’ll post application dates and instructions on the IRIS Prism page.</p></details>
+    <p>Registration hasn’t opened yet. Check <a href="/prism#interest">IRIS Prism registration status ↗</a> for application dates and instructions.</p></details>
   </section>
 
   <section id="sponsorship" aria-labelledby="partner-title">
@@ -217,4 +217,9 @@ function Teams(){
  <a href="/sponsorship">Partner with IRIS →</a>
 </section></main></>
 }
-createRoot(document.getElementById("root")!).render(<App/>)
+if(typeof document!=="undefined"){
+ const root=document.getElementById("root")!
+ const app=<App path={location.pathname}/>
+ if(root.hasChildNodes())hydrateRoot(root,app)
+ else createRoot(root).render(app)
+}
