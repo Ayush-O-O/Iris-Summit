@@ -20,15 +20,26 @@ export async function notify(redis,assets,send=fetch){
   // Coordinate isolates and back off on failure. New builds get their own lock.
   const id=paths.map(path=>hashes[path].slice(0,16)).join('-')
   if(!await redis.set(state+':lock:'+id,1,{nx:true,ex:1800}))return
-  const {status}=await send('https://api.indexnow.org/indexnow',{
+  const request={
     method:'POST',headers:{'Content-Type':'application/json; charset=utf-8'},
     signal:AbortSignal.timeout(10000),redirect:'error',
     body:JSON.stringify({host:new URL(publicOrigin).hostname,key,keyLocation:publicOrigin+keyPath,
       urlList:changed.map(path=>publicOrigin+path)})
-  })
+  }
+  let status
+  try{
+    const result=await send('https://api.indexnow.org/indexnow',request)
+    status=result.status
+  }catch(error){
+    status=error?.name==='TimeoutError'?'timeout':'network'
+  }
+  const attempt={status,count:changed.length,at:new Date().toISOString(),source:'worker'}
   console.log('IndexNow',status,changed.length)
   if(status===200||status===202){
-    await redis.set(state,{hashes,status,count:changed.length,at:new Date().toISOString()})
+    await redis.set(state,{hashes,...attempt})
+  }else{
+    // Keep the last accepted hashes intact for a retry. Never persist response bodies.
+    await redis.set(state+':last-failure',attempt,{ex:86400})
   }
 }
 
