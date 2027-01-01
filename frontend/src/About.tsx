@@ -76,7 +76,7 @@ function Correspondence(){
 
 function FoundingLetter(){
  return <article className="founder-letter">
-  <div className="letterhead"><img src="/assets/logo.webp" alt=""/><small>IRIS Summit<br/>Office of the Founder</small></div>
+  <div className="letterhead"><img src="/assets/logo.webp" alt="IRIS Summit emblem" aria-hidden="true"/><small>IRIS Summit<br/>Office of the Founder</small></div>
   <h2 id="letter-title">Dear Delegate,</h2>
   <p>I am fourteen years old, and this is a dream I have been carrying for quite some time.</p>
   <p>Around the 27th of July, 2025, I attended my very first Model United Nations. My first committee was MCC, and at the time, I had little idea of how much that experience would come to mean to me.</p>

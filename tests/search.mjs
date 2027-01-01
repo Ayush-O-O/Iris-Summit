@@ -30,6 +30,8 @@ try{
    await p.goto(publicOrigin+path+(path==='/committees'?'#AIPPM':''))
    await p.waitForLoadState('load')
    assert.equal(await p.title(),title)
+   const emblems=p.locator('img[src="/assets/logo.webp"]')
+   assert.ok(await emblems.evaluateAll(images=>images.every(img=>img.alt.trim().length>0)),path+' emblem alt text')
    assert.equal(await p.locator('link[rel=canonical]').getAttribute('href'),publicOrigin+path)
    assert.equal(await p.locator('h1').count(),1)
    if(path==='/committees'){
