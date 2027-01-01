@@ -1567,46 +1567,48 @@ export function workspace(rows, user, scope = {}, now = Date.now(), staging = fa
         (v) => add('Report', { ...v, role, day: previous, status: 'Late' }),
       )
     }
-    const tasks = page('Tasks', 'Personal work and team assignments'),
+    const tasks = page('Tasks', ca ? 'Update progress and comment on tasks assigned to you.' : 'Personal work and team assignments'),
       reports = page('Daily reports', 'One report per role per day · 9 PM IST'),
       meet = page('Meetings')
-    const team = staffers.filter(
-      (m) =>
-        sec ||
-        m.user === user ||
-        (ch && m.roles.includes(CA)) ||
-        (bh && m.roles.includes(EB)) ||
-        (departments.includes(role) && m.roles.includes(role)),
-    )
     const work = items('Task').filter(
-      (x) => sec || x.user === user || x.actor === user,
+      (x) => sec || x.user === user || (!ca && x.actor === user),
     )
-    act(
-      tasks,
-      'task',
-      'Create task',
-      [
-        text,
-        desc,
-        F('ids', 'Assign to', { multi: people(team) }, [user]),
-        F('due', 'Deadline', 'date', today),
-        F('priority', 'Priority', ['Normal', 'High', 'Urgent']),
-        file(),
-      ],
-      (v) => {
-        const { ids, ...data } = v
-        ids.forEach((u) => {
-          add('Task', {
-            ...data,
-            role,
-            user: u,
-            status: 'Pending',
-            progress: 0,
+    if (!ca) {
+      const team = staffers.filter(
+        (m) =>
+          sec ||
+          m.user === user ||
+          (ch && m.roles.includes(CA)) ||
+          (bh && m.roles.includes(EB)) ||
+          (departments.includes(role) && m.roles.includes(role)),
+      )
+      act(
+        tasks,
+        'task',
+        'Create task',
+        [
+          text,
+          desc,
+          F('ids', 'Assign to', { multi: people(team) }, [user]),
+          F('due', 'Deadline', 'date', today),
+          F('priority', 'Priority', ['Normal', 'High', 'Urgent']),
+          file(),
+        ],
+        (v) => {
+          const { ids, ...data } = v
+          ids.forEach((u) => {
+            add('Task', {
+              ...data,
+              role,
+              user: u,
+              status: 'Pending',
+              progress: 0,
+            })
+            notice(u, 'New task · ' + v.title)
           })
-          notice(u, 'New task · ' + v.title)
-        })
-      },
-    )
+        },
+      )
+    }
     for (const x of work) {
       const r = row(
         tasks,

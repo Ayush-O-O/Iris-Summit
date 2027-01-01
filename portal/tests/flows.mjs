@@ -319,3 +319,25 @@ test('Founder donation setup stays separate from registration and pending gifts'
   assert.equal(funds(rows,'prism').reserve,20000)
   assert.equal(funds(rows,'prism').income,0)
 })
+
+test('CA role can update assigned tasks and report work but cannot create or delegate', () => {
+  const { as, create, founder } = setup()
+  const member = create([CA, CH]), other = create([CA])
+  const input = { title: 'Outreach', details: 'Share the poster', priority: 'Normal', due: day(), ids: [member] }
+  const ca = () => as(member, CA)
+  assert.equal(ca().view.pages.Tasks.buttons.some(b => b.key === 'task'), false)
+  for (const id of [member, other])
+    assert.throws(() => ca().apply('task', { ...input, ids: [id] }), /unavailable/)
+  const delegated = as(member, CH).apply('task', { ...input, ids: [other] })[0]
+  const assigned = as(founder).apply('task', input)[0]
+  assert.equal(ca().view.pages.Tasks.rows.length, 1)
+  const update = { status: 'In progress', progress: '50', comment: 'Shared' }
+  assert.throws(() => ca().apply('update:' + delegated.id, update), /unavailable/)
+  ca().apply('update:' + assigned.id, update)
+  assert.equal(assigned.progress, 50)
+  assert.equal(assigned.status, 'In progress')
+  assert.match(assigned.comments[0], /Shared/)
+  const report = ca().apply('report', { done: 'Shared', plan: 'Follow up', task: assigned.id })[0]
+  assert.equal(report.task, assigned.id)
+  assert.equal(report.role, CA)
+})
