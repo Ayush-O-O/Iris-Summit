@@ -1,3 +1,4 @@
+import {keyPath,keyResponse,afterPage} from './indexnow.mjs'
 import {roster,contributions} from './website.mjs'
 import {requestOrigin} from '../lib/request-origin.mjs'
 import {media} from '../portal/production/media.mjs'
@@ -43,6 +44,7 @@ async function route(req,env,ctx){
   const get=req.method==='GET'
   if(path==='/team/roster.js' && (get||req.method==='HEAD'))return roster(req,env)
   if((get||req.method==='HEAD') && url.origin===publicOrigin){
+    if(path===keyPath)return keyResponse(get)
     if(path==='/sitemap.xml')return new Response(get?sitemap:null,{headers:{'Content-Type':'application/xml; charset=utf-8'}})
     if(path==='/robots.txt')return new Response(get?`User-agent: *\nAllow: /\nSitemap: ${publicOrigin}/sitemap.xml\n`:null,{headers:{'Content-Type':'text/plain; charset=utf-8'}})
   }
@@ -87,6 +89,7 @@ export default {
    if(!publicAsset)out.headers.set('Cache-Control','private, no-store')
    if(url.origin===publicOrigin && out.status===200 && publicPages.has(url.pathname) && out.headers.get('Content-Type')?.startsWith('text/html')){
      out.headers.set('Link',`<${publicOrigin}${url.pathname}>; rel="canonical"`)
+     if(req.method==='GET' && ctx?.waitUntil && env.UPSTASH_REDIS_REST_URL)afterPage(ctx,env.ASSETS,requireRedis)
    }else if(url.origin!==publicOrigin || !['/sitemap.xml','/robots.txt','/iris-summit.png','/iris-emblem.png','/iris-icon.png'].includes(url.pathname)){
      out.headers.set('X-Robots-Tag','noindex, nofollow')
    }

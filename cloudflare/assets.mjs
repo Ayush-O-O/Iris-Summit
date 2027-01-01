@@ -31,3 +31,13 @@ for (const file of await readdir('dist',{recursive:true})) {
 // Keep sealed previews separate from the rendered events index.
 await cp('dist/events.html','dist/event-preview.html')
 await import('./prerender.mjs')
+
+// Fingerprint only the rendered pages in the public sitemap.
+const {pages}=await import('./public-pages.mjs')
+const {createHash}=await import('node:crypto')
+const fingerprints={}
+for(const [path,[file]] of Object.entries(pages)){
+  const html=await readFile('dist/'+file+'.html')
+  fingerprints[path]=createHash('sha256').update(html).digest('hex')
+}
+await writeFile('dist/indexnow-pages.json',JSON.stringify(fingerprints))
