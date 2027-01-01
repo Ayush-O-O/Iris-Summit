@@ -16,7 +16,7 @@ function Channels(){
 }
 export function Footer(){
  return <footer className="irisFoot">
- <div className="footIntro"><a className="brand" href="/"><img src="/assets/logo.webp" alt=""/>IRIS Summit</a>
+ <div className="footIntro"><a className="brand" href="/"><img src="/assets/logo.webp" alt="IRIS Summit emblem" aria-hidden="true"/>IRIS Summit</a>
  <p>Bridging diplomacy.<br/><i>Shaping constitutional prestige.</i></p>
  <a className="accent" href={register}>IRIS Prism ↗</a></div>
  <div><small>Explore IRIS</small>

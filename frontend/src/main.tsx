@@ -54,7 +54,7 @@ export function App({path}:{path:string}){
     if(id)document.getElementById(id)?.scrollIntoView()
   },[])
   return <><header>
-  <a className="brand" href="/"><img src="/assets/logo.webp" alt=""/><span>IRIS Summit<small>Model United Nations</small></span></a>
+  <a className="brand" href="/"><img src="/assets/logo.webp" alt="IRIS Summit emblem" aria-hidden="true"/><span>IRIS Summit<small>Model United Nations</small></span></a>
   <button type="button" className="navSwitch" aria-label={expanded?"Close menu":"Open menu"} aria-expanded={expanded} aria-controls="mainNav" onClick={()=>setExpanded(v=>!v)}>
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d={expanded?"M5 5L19 19M19 5L5 19":"M2 5H22M2 12H22M2 19H22"}/></svg>
   </button>
