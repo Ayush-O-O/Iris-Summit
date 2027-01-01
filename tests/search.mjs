@@ -27,6 +27,15 @@ try{
    assert.ok(html.includes('<main')&&html.includes('<h1')&&html.includes('href="/prism"'),path)
    const schema=JSON.parse(html.match(/<script type="application\/ld\+json">(.*?)<\/script>/)[1])
    assert.equal(schema['@graph'].find(n=>n['@id'].endsWith('#page')).url,publicOrigin+path)
+   const sites=schema['@graph'].filter(n=>n['@type']==='WebSite')
+   assert.equal(sites.length,path==='/'?1:0)
+   if(path==='/'){
+    assert.equal(sites[0].url,publicOrigin+'/')
+    assert.equal(sites[0].name,'IRIS Summit')
+    assert.equal(sites[0].inLanguage,'en')
+    assert.deepEqual(sites[0].alternateName,['IRIS MUN',new URL(publicOrigin).hostname])
+    assert.ok(!JSON.stringify(schema).includes('SearchAction'))
+   }
    await p.goto(publicOrigin+path+(path==='/committees'?'#AIPPM':''))
    await p.waitForLoadState('load')
    assert.equal(await p.title(),title)

@@ -11,7 +11,8 @@ const logo=origin+'/iris-emblem.png'
 const image=origin+'/iris-summit.png'
 const org={'@type':'Organization','@id':origin+'/#organization',name:'IRIS Summit',url:origin+'/',logo,
   email:'contact@irissummit.online',sameAs:['https://www.instagram.com/iris_summit_27/']}
-const site={'@type':'WebSite','@id':origin+'/#website',name:org.name,url:org.url,publisher:{'@id':org['@id']}}
+const site={'@type':'WebSite','@id':origin+'/#website',name:org.name,url:org.url,
+  inLanguage:'en',alternateName:['IRIS MUN',new URL(origin).hostname],publisher:{'@id':org['@id']}}
 const emblem=await sharp('public/assets/logo.webp').extract({left:55,top:200,width:976,height:976})
   .resize(512,512).png().toBuffer()
 await writeFile('dist/iris-emblem.png',emblem)
@@ -25,7 +26,7 @@ for(const [path,[file,title,description,type='WebPage']] of Object.entries(pages
   const url=origin+path
   const page={'@type':type,'@id':url+'#page',name:title,description,url,inLanguage:'en',
     isPartOf:{'@id':site['@id']},about:{'@id':org['@id']}}
-  const graph=[org,site,page]
+  const graph=path==='/'?[org,site,page]:[org,page]
   if(path!=='/'){
     const trail={'@type':'BreadcrumbList','@id':url+'#breadcrumb',itemListElement:[
       {'@type':'ListItem',position:1,name:org.name,item:org.url},

@@ -101,8 +101,8 @@ function Home({show}:{show:(key:keyof typeof notices)=>void}){
     <section className="intro">
       <small>IRIS Summit · Student-led</small>
       <h1>Bridging Diplomacy.<br/>Shaping Constitutional<br/>Prestige.</h1>
-      <h2>A student-led forum for debate and negotiation</h2>
-      <p>IRIS Summit is a student-led Model United Nations (MUN) series for school and college students. At IRIS Prism, our first online conference, delegates debate in five committees.</p>
+      <h2>Model United Nations for school and college students</h2>
+      <p>IRIS Summit is a student-led MUN series. Our first conference, IRIS Prism, takes place online. Explore the <a href="/committees"><u>five committees</u></a> and check <a href="/prism#interest"><u>registration status</u></a>.</p>
       <div className="actions">
         <a className="accent" href={register}>IRIS Prism ↗</a>
         <a className="outline" href="/events">Explore events ↗</a>
