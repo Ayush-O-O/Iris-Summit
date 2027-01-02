@@ -1,3 +1,4 @@
+import {questions, parseQuestions, questionFields} from './registration-form.mjs'
 import {website} from './website.mjs'
 import {titles, wording, validateLayout} from './designs.mjs'
 import {
@@ -175,6 +176,7 @@ export function workspace(rows, user, scope = {}, now = Date.now(), staging = fa
       event.status === 'Archived' &&
       ![
         'profile',
+        'confirmProfile',
         'createEvent',
         'event',
         'read',
@@ -223,7 +225,14 @@ export function workspace(rows, user, scope = {}, now = Date.now(), staging = fa
         v.file = x
         continue
       }
-      const options = f.type.multi || f.type
+      if (f.type === 'formDefinition') {
+        check(typeof x === 'string' && x.length <= 100000, 'Shorten the form.')
+        v[f.key] = parseQuestions(x)
+        continue
+      }
+      if (f.type.multi) check(Array.isArray(x) && x.length <= f.type.multi.length &&
+        new Set(x).size === x.length, 'Select distinct options.')
+      const options = f.type.multi || f.type.radio || (f.type.consent ? ['Agreed'] : f.type)
       if (Array.isArray(options)) {
         const vals = f.type.multi ? x : [x]
         check(
@@ -314,7 +323,7 @@ export function workspace(rows, user, scope = {}, now = Date.now(), staging = fa
   }
   const profile = page(
     'My profile',
-    'Personal details are visible only to you.',
+    'Your event Secretariat can use your confirmed mobile number to contact you about the event.',
   )
   const own = row(
     profile,
@@ -330,12 +339,27 @@ export function workspace(rows, user, scope = {}, now = Date.now(), staging = fa
     'Edit profile',
     [
       F('name', 'Full name', 'text', me.name),
-      O('phone', 'Phone', 'tel', me.phone),
+      (me.contactConfirmed ? F : O)('phone', 'Mobile number', 'tel', me.phone),
       O('school', 'Institution', 'text', me.school),
       file('Profile photo · centre square crop', true, 'image'),
     ],
-    (v) => edit(me, { ...v, file: v.file || me.file }),
+    (v) => edit(me, { ...(me.contactConfirmed ? contact(v) : v), file: v.file || me.file }),
   )
+  const generatedName = !me.name || me.name.toLowerCase() === (me.email || '').split('@')[0].toLowerCase()
+  const validMobile = phone => /^\+?[1-9]\d{7,14}$/.test(phone || '')
+  function contact(v) {
+    v.phone = v.phone.replace(/[ ()-]/g,'')
+    check(validMobile(v.phone), 'Enter 8–15 digits, including the country code if needed.')
+    check(v.name.length<=100 && /\p{L}/u.test(v.name) && !/[<>@]/.test(v.name), 'Enter your full name.')
+    return {...v,contactConfirmed:true}
+  }
+  const onboarding = {buttons:[]}
+  if (!me.contactConfirmed && (generatedName || !validMobile(me.phone))) {
+    act(onboarding,'confirmProfile','Confirm your profile',[
+      F('name','Full name','text',generatedName ? '' : me.name),
+      F('phone','Mobile number','tel',me.phone),
+    ],v=>edit(me,contact(v)))
+  }
   const notifications = page('Notifications')
   const notes = items('Notice').filter(
     (n) => n.to === user || (n.to === 'All' && mine) || n.to === role,
@@ -407,7 +431,7 @@ export function workspace(rows, user, scope = {}, now = Date.now(), staging = fa
         O('closes', 'Registration closes', 'date', x.closes),
         F('fee', 'Fee (₹)', 'money', String((x.fee || 0) / 100)),
         F('ca', 'CA applications', ['Closed', 'Open'], x.ca),
-        O('question', 'Extra registration question', 'text', x.question),
+        ...(!x.registrationForm ? [O('question', 'Extra registration question', 'text', x.question)] : []),
         O('perks', 'Reward terms', 'textarea', x.perks),
         F('status', managed ? 'Stage (publication is separate)' : 'Stage', phases, x.status),
         file('Event logo', true, 'image'),
@@ -442,7 +466,7 @@ export function workspace(rows, user, scope = {}, now = Date.now(), staging = fa
     }
     act(p, 'event', 'Edit event', settings(event), (v) => {
       validate(v, e)
-      if (managed && ['status','fee','opens','closes'].some(k => (v[k] ?? '') !== (event[k] ?? '')))
+      if (managed && ['status','fee','opens','closes','question'].some(k => (v[k] ?? '') !== (event[k] ?? '')))
         v.registrationPublished = false
       edit(event, { ...v, file: v.file || event.file })
     })
@@ -540,6 +564,7 @@ export function workspace(rows, user, scope = {}, now = Date.now(), staging = fa
     for (const m of items('Member')) {
       const r = row(roster, label(m.user), m.roles.join(' · '), m.status, {
         Contact: by(m.user)?.email,
+        Mobile: m.status==='Active' && by(m.user)?.contactConfirmed ? by(m.user).phone : '',
       })
       if (m.user === user && role === 'Founder')
         act(
@@ -875,12 +900,30 @@ export function workspace(rows, user, scope = {}, now = Date.now(), staging = fa
       edit(reg, { ...v, status: 'Pending', reason: '' })
       notice(FIN, 'Corrected payment · ' + me.name)
     })
+  const basics = [F('school', 'Institution'), F('phone', 'Contact number', 'tel')]
+  const referral = O('referral', 'Referral code')
+  const tail = [referral, ...(event.fee ? paid : [])]
+  if (sec && event.status !== 'Archived') {
+    const panel = pages['Event settings']
+    act(panel,'registrationForm','Registration form',[F('questions','Questions','formDefinition')],v=>{
+      check(!windowOpen && !published, 'Pause registration before editing the form.')
+      edit(event,{registrationForm:v.questions,formVersion:uid(),question:''})
+    })
+    panel.buttons.at(-1).builder = {
+      questions: questions(event), locked: windowOpen || published,
+      basics, tail, sources: events.filter(x=>x.id!==e && x.roles.some(r=>secret.includes(r)))
+        .map(x=>({name:x.name,id:x.id,questions:questions(by(x.id))})),
+    }
+  }
   const prefs = [
-    F('school', 'Institution'),
-    F('phone', 'Contact number', 'tel'),
-    F('preferences', 'Committee and portfolio preferences', 'textarea'),
-    O('referral', 'Referral code'),
-    ...(event.question ? [F('answer', event.question)] : []),
+    ...(event.registrationForm ? [
+      F('formVersion','Form version','hidden',event.formVersion),
+      ...questionFields(event.registrationForm),
+    ] : [
+      F('preferences', 'Committee and portfolio preferences', 'textarea'),
+      ...(event.question ? [F('answer', event.question)] : []),
+    ]),
+    referral,
   ]
   function register(v, u, existing) {
     check(
@@ -915,6 +958,16 @@ export function workspace(rows, user, scope = {}, now = Date.now(), staging = fa
       unique(v, existing?.id)
       check(v.file && v.tx, 'Payment evidence required')
     }
+    if (event.registrationForm) {
+      check(v.formVersion === event.formVersion, 'The registration form changed. Refresh and try again.')
+      v.answers = event.registrationForm.map(({label,type},i)=>{
+        const key='question'+i, value=v[key]
+        delete v[key]
+        return {label,type,value}
+      })
+      v.preferences = ''
+      v.answer = ''
+    }
     const data = {
       ...v,
       user: u,
@@ -931,7 +984,7 @@ export function workspace(rows, user, scope = {}, now = Date.now(), staging = fa
       regPage,
       'register',
       'Register for ' + event.name,
-      [...prefs, ...(event.fee ? paid : [])],
+      [...basics.map(f=>({...f,value:me[f.key] || ''})), ...prefs, ...(event.fee ? paid : [])],
       (v) => register({ ...v, type: 'Standard' }, user, reg),
     )
   if (da) {
@@ -950,6 +1003,7 @@ export function workspace(rows, user, scope = {}, now = Date.now(), staging = fa
         [
           person,
           email,
+          ...basics,
           ...prefs,
           ...(type === 'Paid'
             ? paid
@@ -986,6 +1040,9 @@ export function workspace(rows, user, scope = {}, now = Date.now(), staging = fa
         Institution: x.school,
         Contact: x.phone,
         Response: x.answer,
+        ...Object.fromEntries((x.answers || []).map(({label,value},i)=>[
+          (i+1)+'. '+label, Array.isArray(value) ? value.join(', ') : value
+        ])),
         Reference: x.tx,
         Reason: x.reason,
         Committee: committee(x.committee)?.name,
@@ -2214,6 +2271,7 @@ export function workspace(rows, user, scope = {}, now = Date.now(), staging = fa
     registrationOpen: windowOpen,
     view: {
       progress,
+      onboarding: onboarding.buttons[0],
       id: user,
       me: me.name,
       role,

@@ -387,3 +387,59 @@ test('new events need independent Founder publication, including after fee or QR
   admin().apply('pauseRegistration',{})
   assert(!visitor().registrationOpen)
 })
+
+test('profile confirmation replaces email aliases and limits mobile access to the event Secretariat',()=>{
+  const {as,create,founder,rows}=setup()
+  const id=create([LOG]),other=create([CA])
+  const prompt=()=>as(id).view.onboarding
+  assert.equal(prompt().fields[0].value,'')
+  assert.throws(()=>as(id).apply('confirmProfile',{name:'Person',phone:'bad'}),/digits/)
+  as(id).apply('confirmProfile',{name:'Example Person',phone:'+91 90000 00000'})
+  assert(!prompt())
+  assert.equal(as(id).view.me,'Example Person')
+  assert(JSON.stringify(as(founder).view.pages.Members).includes('+919000000000'))
+  assert(!JSON.stringify(as(other).view).includes('+919000000000'))
+  assert.throws(()=>as(id).apply('profile',{name:'Example Person',phone:''}),/Mobile/)
+  rows.find(r=>r.user===id && r.kind==='Member').status='Suspended'
+  assert(!JSON.stringify(as(founder).view.pages.Members).includes('+919000000000'))
+})
+
+test('forms are scoped, locked during publication and preserve historical labels',()=>{
+  const {as,founder,event,create,rows}=setup()
+  const guest=create(),staff=create([CA]),admin=()=>as(founder)
+  const list=[
+    {label:'Council',type:'select',required:true,options:['A','B']},
+    {label:'Portfolio',type:'radio',required:true,options:['C','D']},
+    {label:'Days',type:'multi',required:true,options:['Sat','Sun']},
+    {label:'Accept terms',type:'consent',required:true},
+    {label:'Notes',type:'textarea',required:false},
+    {label:'Year',type:'text',required:false},
+  ]
+  const form=questions=>({questions:JSON.stringify(questions)})
+  assert.throws(()=>as(staff).apply('registrationForm',form(list)),/unavailable/)
+  assert.throws(()=>admin().apply('registrationForm',form([{...list[0],options:['A','a']}])),/distinct/)
+  admin().apply('registrationForm',form(list))
+  const version=event.formVersion
+  admin().apply('createEvent',{name:'Other',slug:'OTHER',status:'Draft',fee:'0',ca:'Closed'})
+  const next=rows.find(r=>r.slug==='OTHER')
+  const another=()=>workspace(rows,founder,{event:next.id})
+  const source=another().view.pages['Event settings'].buttons.find(b=>b.builder).builder.sources[0]
+  assert.deepEqual(source.questions,list)
+  another().apply('registrationForm',form(source.questions))
+  assert.notEqual(next.formVersion,version)
+  event.status='Registrations open'
+  event.fee=0
+  assert.throws(()=>admin().apply('registrationForm',form([])),/Pause/)
+  const submit=patch=>as(guest).apply('register',{school:'Example',phone:'123',formVersion:version,
+    question0:'A',question1:'D',question2:['Sat'],question3:'Agreed',...patch})
+  assert.throws(()=>submit({formVersion:'old'}),/changed/)
+  assert.throws(()=>submit({question0:'invalid'}),/valid/)
+  assert.throws(()=>submit({question1:'invalid'}),/valid/)
+  assert.throws(()=>submit({question2:[]}),/Days/)
+  assert.throws(()=>submit({question3:null}),/terms/)
+  submit({})
+  event.status='Registrations closed'
+  admin().apply('registrationForm',form([]))
+  assert.equal(next.registrationForm.length,6)
+  assert.equal(admin().view.pages.Registrations.rows[0].details['1. Council'],'A')
+})

@@ -1,3 +1,4 @@
+import RegistrationBuilder from './RegistrationBuilder.jsx'
 import { watchEvent } from './live.mjs'
 import { DocumentView, Designer } from './Documents'
 import Capacity from './Capacity.jsx'
@@ -275,10 +276,21 @@ async function publicPortrait(file,limit){
 function Field({ f }) {
   const { type: t, key: k, label: l, value: v, optional: o } = f,
     common = { required: !o, name: k, defaultValue: v }
+  if (t==='hidden') return <input type="hidden" name={k} value={v}/>
+  if (t.consent) return <label className="check">
+    <input type="checkbox" name={k} required={!o} value="Agreed"/>{l}{o?' (optional)':''}
+  </label>
+  if (t.radio) return <fieldset style={{marginBottom:16}}>
+    <legend>{l}{o?' (optional)':''}</legend>
+    {t.radio.map((option,i)=><label className="check" key={i}>
+      <input type="radio" name={k} value={option} required={!o}/>{option}
+    </label>)}
+    {o && <label className="check"><input type="radio" name={k} value=""/>No answer</label>}
+  </fieldset>
   if (t.multi)
     return (
       <fieldset>
-        <legend>{l}</legend>
+        <legend>{l}{o?' (optional)':' (choose at least one)'}</legend>
         {pairs(t.multi).map(([id, name]) => (
           <label className="check" key={id}>
             <input
@@ -361,16 +373,16 @@ async function avatar(f) {
     ),
   )
 }
-function Modal({ close, children, profile }) {
+function Modal({ close, children, profile, required }) {
   const ref = useRef()
   useEffect(() => {
     ref.current.showModal()
   }, [])
   return (
-    <dialog className={profile ? 'account-panel' : undefined} aria-label={profile ? 'Account and roles' : undefined} ref={ref} onCancel={close}>
-      <button className="dismiss" aria-label="Close" onClick={close}>
+    <dialog className={profile ? 'account-panel' : undefined} aria-label={profile ? 'Account and roles' : undefined} ref={ref} onCancel={required ? e=>e.preventDefault() : close}>
+      {!required && <button className="dismiss" aria-label="Close" onClick={close}>
         <Icon i={9} />
-      </button>
+      </button>}
       {children}
     </dialog>
   )
@@ -412,6 +424,7 @@ function App() {
         ['Delegate', 'Campus Ambassador', 'Visitor'].includes(state.role)
       )
         go('All events')
+      if (state.onboarding && (landing.current || !quiet)) open(state.onboarding)
       landing.current = false
       set(state)
       sign(false)
@@ -522,7 +535,7 @@ function App() {
   const fileUrl = (f) => '/api/file?' + scope() + '&key=' + f.key
   function action(spec) {
     warn('')
-    open(spec)
+    open({...spec,revision:v.revision})
   }
   const buttons = (list) =>
     list?.map((a, i) => (
@@ -559,7 +572,7 @@ function App() {
       if (['paymentSetup','campaignQR'].includes(modal.key)) await checkQR(data.get('file'), values.upi)
       body.set('key', modal.key)
       body.set('values', JSON.stringify(values))
-      body.set('rev', v.revision)
+      body.set('rev', modal.builder ? modal.revision : v.revision)
       const result = await api('/api/portal?' + scope(), body)
       open(null)
       msg(result.message || 'Saved')
@@ -1012,7 +1025,7 @@ function App() {
         </footer>
       </main>
       {modal && (
-        <Modal close={close} profile={modal.profile}>
+        <Modal close={close} profile={modal.profile} required={modal.key==='confirmProfile'}>
           {modal.profile ? (
             <>
               <h2>{v.me}</h2>
@@ -1066,6 +1079,10 @@ function App() {
               <p>
                 {event?.name} · {role}
               </p>
+              {modal.key==='confirmProfile' && <>
+                <p>Use your full name for your IRIS profile and documents. Your event Secretariat can use this mobile number for event updates.</p>
+                <button type="button" className="outline" disabled={busy} onClick={logout}>Sign out</button>
+              </>}
               {!modal.fields.length && (
                 <p>Confirm this action for the selected record?</p>
               )}
@@ -1075,7 +1092,7 @@ function App() {
               {modal.key === 'enableUPI' && <p>Verify the payee in your UPI app first. Approval allows payments when paid registration is open.</p>}
               {modal.key === 'publishAsset' && <p>Use approved public material only. Never upload receipts, position papers or personal documents here.</p>}
               {modal.key === 'invite' && <p>New invitees will receive their assigned positions and a link to the portal by email.</p>}
-              {modal.key === 'design' ? (
+              {modal.builder ? <RegistrationBuilder builder={modal.builder} Field={Field}/> : modal.key === 'design' ? (
                 <Designer designs={pages.Documents.designs} edition={event.name} fileUrl={fileUrl}/>
               ) : modal.fields.map((f) => (
                 f.key==='file' && /^team(Add|Edit)/.test(modal.key)
@@ -1083,9 +1100,9 @@ function App() {
                   : <Field f={f} key={f.key} />
               ))}
               {error && <p role="alert">{error}</p>}
-              <button className={modal.danger ? 'primary danger' : 'primary'} disabled={busy}>
-                {busy ? 'Saving…' : modal.key === 'paymentSetup' ? 'Save payment draft' : modal.key === 'design' ? 'Save template' : modal.title}
-              </button>
+              {!modal.builder?.locked && <button className={modal.danger ? 'primary danger' : 'primary'} disabled={busy}>
+                {busy ? 'Saving…' : modal.builder ? 'Save form' : modal.key === 'paymentSetup' ? 'Save payment draft' : modal.key === 'design' ? 'Save template' : modal.title}
+              </button>}
             </form>
           )}
         </Modal>
