@@ -1,3 +1,4 @@
+import scan from 'jsqr'
 import {verificationQR} from "./verificationQR"
 import TeamOrder from './TeamOrder.jsx'
 import RegistrationBuilder from './RegistrationBuilder.jsx'
@@ -219,7 +220,6 @@ async function checkQR(file, upi) {
     const ctx = canvas.getContext('2d')
     ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
     const {data, width, height} = ctx.getImageData(0, 0, canvas.width, canvas.height)
-    const {default: scan} = await import('jsqr')
     const code = scan(data, width, height)?.data
     if (!/^upi:\/\/pay\?/i.test(code || '')) throw Error('Choose a clear, static UPI payment QR image.')
     const params = new URL(code).searchParams
