@@ -213,6 +213,11 @@ async function checkQR(file, upi) {
 function PaymentPanel({info, fileUrl, controls}) {
   const [copied, setCopied] = useState('')
   const {admin, accepting, payee, upi, key, enabled, fee} = info
+  if (admin && info.free) return (
+    <section><h2>Free registration</h2><p>No payment is required.</p>
+      <div className="actions">{controls}</div>
+    </section>
+  )
   const title = admin ? 'Registration payments' : accepting ? 'Pay by UPI' : 'Payments closed'
   return (
     <section aria-label={title} style={{borderTop:'3px solid var(--rose)',overflowWrap:'anywhere'}}>
@@ -233,7 +238,7 @@ function PaymentPanel({info, fileUrl, controls}) {
               }}>Copy UPI ID</button>
               <span role="status">{copied}</span>
             </div>
-            <p>{admin ? 'Preview only. Check the payee in your UPI app without sending money. Approval requires a positive fee. Registration must also be open for delegates to pay.' :
+            <p>{admin ? 'Check the payee in your UPI app without sending money. Approving UPI and publishing registration are separate steps.' :
               'Scan or copy the ID. Verify the payee in your app and use your approved fee. Keep the transaction ID and receipt for the registration form. Finance reviews each payment.'}</p>
           </>}
         </div>
@@ -513,7 +518,7 @@ function App() {
   const { event, role, pages, priority, metrics, tech, sec } = v,
     current = pages[page],
     overview = !current
-  const isPaymentAction = a => ['paymentSetup','pauseUPI','enableUPI'].includes(a.key)
+  const isPaymentAction = a => ['paymentSetup','pauseUPI','enableUPI','publishRegistration','pauseRegistration'].includes(a.key)
   const fileUrl = (f) => '/api/file?' + scope() + '&key=' + f.key
   function action(spec) {
     warn('')
@@ -1065,6 +1070,7 @@ function App() {
                 <p>Confirm this action for the selected record?</p>
               )}
               {/^team(Add|Edit)/.test(modal.key) && <p>Only use portraits and links approved for public sharing. Uploaded photos are accessible by link even for hidden profiles. Leave both photo fields blank to keep the current portrait.</p>}
+              {modal.key === 'event' && <p>Changing the stage, fee or registration window closes registration until the Founder publishes it again.</p>}
               {modal.key === 'paymentSetup' && <p>Upload a QR without a fixed amount. We check the ID against the image. Saving replaces the current details and pauses payments.</p>}
               {modal.key === 'enableUPI' && <p>Verify the payee in your UPI app first. Approval allows payments when paid registration is open.</p>}
               {modal.key === 'publishAsset' && <p>Use approved public material only. Never upload receipts, position papers or personal documents here.</p>}

@@ -36,6 +36,7 @@ function fixture(){
    else rows[i]=row
   }
  }
+ store.register=store.save
  const run=(subject,path,init)=>handle(new Request(origin+path,init),store,{subject,email:subject+'@example.invalid'})
  async function upload(id,key,values,bytes){
   const body=new FormData()
@@ -119,4 +120,23 @@ test('correction replaces the active link without deleting the prior proof',asyn
  assert.equal(objects.size,2)
  await denied('owner',first)
  await denied('other',next)
+})
+
+test('production registration POST honors publication and staging stays locked',async()=>{
+ const {upload,event,rows,objects}=fixture()
+ event.status='Registrations open'
+ rows.push({kind:'PaymentSetup',e:event.id,enabled:true,upi:'demo@fixture',payee:'Sample',file:{key:'sample'}})
+ const submit=()=>upload('other','register',{school:'School',phone:'123',preferences:'A',amount:'100',tx:'ref123'},image)
+ event.registrationPublished=true
+ await assert.rejects(submit(),/closed/)
+ event.registrationPublished=false
+ process.env.IRIS_EVENT_REGISTRATION='1'
+ try {
+  await assert.rejects(submit(),/closed/)
+  assert.equal(objects.size,0)
+  event.registrationPublished=true
+  await submit()
+  assert.equal(objects.size,1)
+  assert(rows.some(r=>r.kind==='Registration' && r.user==='other'))
+ } finally {delete process.env.IRIS_EVENT_REGISTRATION}
 })

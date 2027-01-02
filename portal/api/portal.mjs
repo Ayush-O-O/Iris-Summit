@@ -36,7 +36,7 @@ const date = (t) =>
     dateStyle: 'medium',
     timeStyle: 'short',
   })
-export function workspace(rows, user, scope = {}, now = Date.now(), staging = false, seed) {
+export function workspace(rows, user, scope = {}, now = Date.now(), staging = false, seed, managed = false) {
   const index = new Map(rows.map((x) => [x.id, x])),
     by = (id) => index.get(id),
     me = by(user),
@@ -274,6 +274,25 @@ export function workspace(rows, user, scope = {}, now = Date.now(), staging = fa
     return [...changes.values()]
   }
   const metric = (t, v, h) => metrics.push({ t, v, h })
+  const destination = items('PaymentSetup')[0]
+  const configured = !!(destination?.upi && destination.payee && destination.file?.key)
+  // Payment approval and publication are separate decisions for each event.
+  const blocker =
+    staging && !managed ? 'Public registration is disabled in this environment.' :
+    event.status !== 'Registrations open' ? 'Set the event stage to “Registrations open” first.' :
+    event.opens && today < event.opens ? 'Registration starts on ' + event.opens + ' IST.' :
+    event.closes && today > event.closes ? 'Registration ended on ' + event.closes + ' IST.' :
+    !Number.isSafeInteger(event.fee) || event.fee < 0 ? 'Set a valid event fee.' :
+    event.fee && !configured ? 'Set up UPI for this event.' :
+    event.fee && !destination.enabled ? 'Approve the UPI details for this event.' : ''
+  const published = event.registrationPublished === true
+  const windowOpen = !blocker && (!managed || published)
+  const accepting = windowOpen && event.fee > 0
+  const registrationHint = windowOpen ? 'Registration is open.' :
+    'Registration is closed. ' + (blocker || 'The Founder can publish registration in Event settings.')
+  const displayStage = x => x.status !== 'Registrations open' ? x.status :
+    x.id === e ? (windowOpen ? 'Registrations open' : 'Registration closed') :
+    managed && by(x.id).registrationPublished !== true ? 'Registration closed' : 'Select to check registration'
   const all = page(
     'All events',
     'Choose an edition to view your roles or apply.',
@@ -283,7 +302,7 @@ export function workspace(rows, user, scope = {}, now = Date.now(), staging = fa
       all,
       x.name,
       x.roles.join(' · ') || x.venue,
-      x.status,
+      displayStage(x),
       {
         Dates: x.start && x.start + ' – ' + x.end,
         Description: x.description,
@@ -374,7 +393,7 @@ export function workspace(rows, user, scope = {}, now = Date.now(), staging = fa
   if (sec) {
     const p = page(
       'Event settings',
-      'Dates use India Standard Time. Archiving locks operational changes.',
+      registrationHint + ' Dates use India Standard Time. Archiving locks operational changes.',
     )
     function settings(x) {
       return [
@@ -390,7 +409,7 @@ export function workspace(rows, user, scope = {}, now = Date.now(), staging = fa
         F('ca', 'CA applications', ['Closed', 'Open'], x.ca),
         O('question', 'Extra registration question', 'text', x.question),
         O('perks', 'Reward terms', 'textarea', x.perks),
-        F('status', 'Stage', phases, x.status),
+        F('status', managed ? 'Stage (publication is separate)' : 'Stage', phases, x.status),
         file('Event logo', true, 'image'),
       ]
     }
@@ -423,19 +442,23 @@ export function workspace(rows, user, scope = {}, now = Date.now(), staging = fa
     }
     act(p, 'event', 'Edit event', settings(event), (v) => {
       validate(v, e)
+      if (managed && ['status','fee','opens','closes'].some(k => (v[k] ?? '') !== (event[k] ?? '')))
+        v.registrationPublished = false
       edit(event, { ...v, file: v.file || event.file })
     })
     act(p, 'createEvent', 'Create event', settings({}), (v) => {
       validate(v)
-      const x = add('Event', { ...v, e: null })
+      const x = add('Event', { ...v, e: null, registrationPublished: false })
       join(user, [role], x.id)
     })
     row(
       p,
       event.name,
       event.venue,
-      event.status,
+      displayStage(event),
       {
+        Stage: event.status,
+        Registration: registrationHint,
         Start: event.start,
         End: event.end,
         Fee: rupee(event.fee),
@@ -785,21 +808,25 @@ export function workspace(rows, user, scope = {}, now = Date.now(), staging = fa
       true,
     )
   }
-  const destination = items('PaymentSetup')[0]
-  const configured = !!(destination?.upi && destination.payee && destination.file?.key)
-  const windowOpen =
-    !staging && ev?.status === 'Registrations open' &&
-    (!event.opens || event.opens <= today) &&
-    (!event.closes || event.closes >= today) &&
-    (event.fee === 0 || (event.fee > 0 && configured && destination.enabled))
-  const accepting = !!(windowOpen && event.fee > 0)
   const paymentInfo = () => {
     files.set(destination.file.key, {...destination.file, staged:true})
     return {upi:destination.upi, payee:destination.payee, key:destination.file.key}
   }
   if(role==='Founder' && pages['Event settings']){
     const panel = pages['Event settings']
-    panel.payment = {admin:true, fee:rupee(event.fee || 0), accepting,
+    const unpublish = () => {
+      if (managed && published) edit(event, {registrationPublished:false})
+    }
+    if (managed && published)
+      act(panel,'pauseRegistration','Pause registration',[],unpublish,true)
+    else if (managed && !blocker && event.slug)
+      act(panel,'publishRegistration','Publish registration',[
+        F('confirm','Type ' + event.slug + ' to open registration' + (event.fee ? ' and accept payments of ' + rupee(event.fee) : ' for free')),
+      ],v=>{
+        check(v.confirm === event.slug,'Enter the event short code exactly as shown.')
+        edit(event,{registrationPublished:true})
+      })
+    panel.payment = {admin:true, free:event.fee===0, fee:rupee(event.fee || 0), accepting,
       enabled:!!destination?.enabled, ...(configured ? paymentInfo() : {})}
     act(panel,'paymentSetup','Set up UPI',[
       F('payee','Payee name shown in the UPI app','text',destination?.payee),
@@ -809,12 +836,16 @@ export function workspace(rows, user, scope = {}, now = Date.now(), staging = fa
       check(/^[a-z0-9._-]{2,128}@[a-z0-9.-]{2,64}$/i.test(v.upi),'Enter a valid UPI ID.')
       check(v.payee.length<=80 && !/[<>]/.test(v.payee),'Check the payee name.')
       check(['image/png','image/jpeg','image/webp'].includes(v.file.type),'Choose a QR image.')
+      if (event.fee) unpublish()
       const draft={...v,enabled:false}
       if(destination)edit(destination,draft)
       else add('PaymentSetup',draft)
     })
     if(configured){
-      if(destination.enabled)act(panel,'pauseUPI','Pause payments',[],()=>edit(destination,{enabled:false}),true)
+      if(destination.enabled)act(panel,'pauseUPI','Pause payments',[],()=>{
+        if (event.fee) unpublish()
+        edit(destination,{enabled:false})
+      },true)
       else if(event.fee>0)act(panel,'enableUPI','Approve UPI details',[
         F('confirm','Re-enter the verified UPI ID'),
       ],v=>{
@@ -825,6 +856,7 @@ export function workspace(rows, user, scope = {}, now = Date.now(), staging = fa
   }
   const regPage = page(
     da || fin || sec ? 'Registrations' : 'My registration',
+    !windowOpen && sec ? registrationHint :
     !windowOpen ? 'Public registration is closed. Please wait for the official opening.'
       : event.fee ? 'Approved payments earn referral credit. Registration fees are non-refundable.'
       : 'Registration is free. No payment is required.',
@@ -2179,6 +2211,7 @@ export function workspace(rows, user, scope = {}, now = Date.now(), staging = fa
         .filter((x) => x.total)
     : []
   return {
+    registrationOpen: windowOpen,
     view: {
       progress,
       id: user,

@@ -145,7 +145,7 @@ export async function handle(
     rows.some(x=>x.kind==='Member' && x.user===me.id && x.e==='prism' && x.status==='Active' && x.roles.some(canEditTeam))){
     try {seed=seedProfiles(await store.roster())} catch {console.warn('Roster seed unavailable')}
   }
-  const portal = workspace(rows, me.id, scope, now, process.env.IRIS_WORKER_STAGE === '1',seed)
+  const portal = workspace(rows, me.id, scope, now, process.env.IRIS_WORKER_STAGE === '1',seed, process.env.IRIS_EVENT_REGISTRATION === '1')
   const revision = rev + (changed.length ? 1 : 0)
   if (url.pathname === '/api/file') {
     const f = portal.files.get(url.searchParams.get('key'))
@@ -174,14 +174,9 @@ export async function handle(
     const data = await req.formData(),
       file = data.get('file'),
       meta = await uploadInfo(file)
+    const action = String(data.get('key') || '')
+    if (action === 'register') need(portal.registrationOpen, 'Public registration is closed.')
     if (process.env.IRIS_WORKER_STAGE === '1') {
-      const action = String(data.get('key') || '')
-      // Registration corrections reuse the registration action while the window is open.
-      if (action === 'register') {
-        need(rows.some(r => r.kind === 'Registration' && r.e === portal.view.event?.id &&
-          r.user === me.id && ['Correction','Rejected'].includes(r.status)),
-          'New public registrations are closed during staging.')
-      }
       if (action.startsWith('manual:')) need(action === 'manual:Paid', 'Unavailable during staging.')
       if (meta) need(['teamAdd','campaignQR','campaignPoster','paymentSetup','design','publishAsset','profile','paper','fix','register','manual:Paid','reserve'].includes(action)
         || /^(teamEdit|fixManual|payment):/.test(action) || (portal.view.tech && /^record(:|$)/.test(action)), 'This file type is unavailable during staging.')

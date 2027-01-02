@@ -19,6 +19,7 @@
     "IRIS_AUTH_STAGE":"iris-reset",
     "SUPABASE_URL":"https://welbavmpojawhgdcnqmr.supabase.co",
     "IRIS_WORKER_STAGE":"1",
+    "IRIS_EVENT_REGISTRATION":"1",
     "NODE_ENV":"production"
   }
 }
