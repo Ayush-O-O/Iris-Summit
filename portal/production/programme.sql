@@ -33,7 +33,7 @@ with editions as (
  from iris_portal.entries c where c.kind='Committee' and c.event_id=e.id),'[]'::jsonb))
  end as item from editions e where stage in ('Draft','Published','Registrations open','Registrations closed','Event active','Event finished')
 )
-select jsonb_build_object('events',coalesce((select jsonb_agg(item order by n) from visible),'[]'::jsonb),
+select jsonb_build_object('upcoming',(select count(*)=1 and bool_and(id='prism') from editions),'events',coalesce((select jsonb_agg(item order by n) from visible),'[]'::jsonb),
  'directory',(select jsonb_build_object('title',body->>'directoryTitle','intro',body->>'directoryIntro','fields',body->>'directoryFields') from editions where id='prism'))
 $$;
 revoke all on function public.iris_v4_programme() from public,anon,authenticated;

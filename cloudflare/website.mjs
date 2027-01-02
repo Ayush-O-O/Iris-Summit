@@ -1,15 +1,13 @@
-import {migratePortraits} from './portraits.mjs'
 import {storage} from '../portal/production/storage.mjs'
 import {b2Bucket} from '../portal/production/b2.mjs'
 import {uploadInfo,json} from '../portal/api/service.mjs'
 import {amount,day,uid} from '../portal/api/roles.mjs'
 import {limit} from '../lib/security.ts'
 
-export async function roster(req,env,ctx) {
+export async function roster(req,env) {
   const people=await storage(env).website('team')
   if(people===null)return env.ASSETS.fetch(req)
   if(!Array.isArray(people))throw Error('Directory unavailable')
-  if(people.some(m=>m.image?.startsWith('/team/photos/')))migratePortraits(env,storage(env),ctx)
   const visible=people.filter(m=>!m.hidden).map(({name,role,image,group,trimBlack,bio,socials})=>
     ({name,role,image,group,trimBlack,...(group==='ca'?{}:{bio,socials})}))
   return new Response(req.method==='HEAD'?null:'window.IRIS_TEAM = '+JSON.stringify(visible).replaceAll('<','\\u003c')+';',{

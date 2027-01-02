@@ -55,15 +55,29 @@ export function website({role,e,items,add,edit,page,row,act,F,O,file,seed}) {
         if(v.file)image=publish(v.file,'Team · '+v.name)
         const list=profiles.slice()
         list[i<0?list.length:i]={name:v.name,group:v.group,role:v.group==='ca'?'Campus Ambassador':v.role,
-          image,bio:v.bio,socials,trimBlack:v.trim==='Trim',hidden:v.visibility==='Hidden'}
+          image,...(v.group==='ca'?{}:{bio:v.bio,socials}),trimBlack:v.trim==='Trim',hidden:v.visibility==='Hidden'}
+        save(list)
+      })
+    }
+    function ambassador(target,m={},i=-1){
+      act(target,i<0?'caAdd':'caEdit:'+i,i<0?'Add Campus Ambassador':'Edit Campus Ambassador',[
+        F('name','Full name','text',m.name),
+        file('Public portrait · JPEG, PNG or WebP up to 5 MB',!!m.image,'image'),
+        F('visibility','Visibility',['Published','Hidden'],m.hidden?'Hidden':'Published')
+      ],v=>{
+        const list=profiles.slice()
+        list[i<0?list.length:i]={name:v.name,group:'ca',role:'Campus Ambassador',
+          image:v.file?publish(v.file,'Campus Ambassador · '+v.name):m.image,hidden:v.visibility==='Hidden'}
         save(list)
       })
     }
     form(p)
+    ambassador(p)
     profiles.forEach((m,i)=>{
       const r=row(p,m.name||'To be announced',groups.find(([id])=>id===m.group)?.[1]+' · '+m.role,m.hidden?'Hidden':'Published')
       r.photo=m.image
-      form(r,m,i)
+      if(m.group==='ca')ambassador(r,m,i)
+      else form(r,m,i)
       if(r.buttons.length)r.buttons[0].original=m.image
       if(m.image)act(r,'clearPhoto:'+i,'Remove portrait',[],()=>save(profiles.map((x,j)=>i===j?{...x,image:''}:x)),true)
       act(r,'toggleProfile:'+i,m.hidden?'Publish profile':'Hide profile',[],()=>save(profiles.map((x,j)=>i===j?{...x,hidden:!x.hidden}:x)),!m.hidden)

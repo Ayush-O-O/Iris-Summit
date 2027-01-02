@@ -252,9 +252,9 @@ function PaymentPanel({info, fileUrl, controls}) {
 function PortraitField({f,original}) {
   const [preview,setPreview]=useState('')
   useEffect(()=>()=>{if(preview)URL.revokeObjectURL(preview)},[preview])
-  return <label>{f.label} (optional)
+  return <label>{f.label} {f.optional?'(optional)':''}
     {(preview||original) && <img src={preview||original} style={{width:128,height:160,objectFit:'contain'}} alt="Portrait preview"/>}
-    <input name="file" type="file" accept="image/jpeg,image/png,image/webp"
+    <input name="file" required={!f.optional} type="file" accept="image/jpeg,image/png,image/webp"
       onChange={e=>setPreview(e.target.files[0]?URL.createObjectURL(e.target.files[0]):'')}/>
   </label>
 }
@@ -295,7 +295,26 @@ function LongDropdown({f}) {
   </div>
 }
 
+function DetailRows({field}){
+  const [rows,change]=useState(()=>JSON.parse(field.value||'[]'))
+  const faq=field.key==='faq'
+  return <fieldset><legend>{field.label}</legend>
+    <input type="hidden" name={field.key} value={JSON.stringify(rows)}/>
+    {rows.map((pair,i)=><div key={i}>
+      {pair.map((value,j)=>{
+        const Control=j?'textarea':'input'
+        return <label key={j}>{faq?(j?'Answer':'Question'):(j?'Text':'Label')}
+          <Control required value={value} maxLength={j?1600:100} onChange={e=>
+            change(rows.map((r,n)=>n===i?r.map((x,k)=>k===j?e.target.value:x):r))}/>
+        </label>
+      })}
+      <button type="button" onClick={()=>change(rows.filter((_,n)=>i!==n))}>Remove</button>
+    </div>)}
+    <button type="button" disabled={rows.length>=24} onClick={()=>change([...rows,['','']])}>+ Add {faq?'question':'field'}</button>
+  </fieldset>
+}
 function Field({ f }) {
+  if(['pageFields','directoryFields','sealFields','faq'].includes(f.key))return <DetailRows field={f}/>
   const { type: t, key: k, label: l, value: v, optional: o } = f,
     common = { required: !o, name: k, defaultValue: v }
   if (/^question\d+$/.test(k) && Array.isArray(t) && t.some(o=>o.length>65))
@@ -437,6 +456,8 @@ function App() {
     L(30)
     window.scrollTo(0, 0)
   }
+  const requested=new URLSearchParams(location.search).get('event')
+  const initial=requested?scope(requested):''
   async function load(query = scope(), quiet = false) {
     const id = ++seq.current
     if (!quiet) { warn(''); refresh(true) }
@@ -447,7 +468,7 @@ function App() {
         landing.current &&
         ['Delegate', 'Campus Ambassador', 'Visitor'].includes(state.role)
       )
-        go('All events')
+        go(requested===state.event?.id && state.pages['My registration']?'My registration':'All events')
       if (state.onboarding && (landing.current || !quiet)) open(state.onboarding)
       landing.current = false
       set(state)
@@ -475,7 +496,7 @@ function App() {
     }
   }
   useEffect(() => {
-    load('')
+    load(initial)
   }, [])
   const [connected,connection] = useState(false)
   const readLive = useRef(null)
@@ -534,7 +555,7 @@ function App() {
               Endless opportunities.
             </p>
           </div>
-          <Login done={() => { landing.current = true; sign(false); go('Overview'); load('') }} />
+          <Login done={() => { landing.current = true; sign(false); go('Overview'); load(initial) }} />
         </section>
       </div>
     )
@@ -588,7 +609,7 @@ function App() {
             body.set(
               'file',
               modal.key === 'profile' ? await avatar(value) :
-                /^team(Add|Edit)/.test(modal.key) ? await publicPortrait(value,data.get('group')==='ca'?640:1350) : value,
+                /^(team|ca)(Add|Edit)/.test(modal.key) ? await publicPortrait(value,modal.key.startsWith('ca')||data.get('group')==='ca'?640:1350) : value,
             )
           }
         } else values[f.key] = f.type.multi ? data.getAll(f.key) : value
@@ -1110,6 +1131,7 @@ function App() {
               {!modal.fields.length && (
                 <p>Confirm this action for the selected record?</p>
               )}
+              { /^ca(Add|Edit)/.test(modal.key) && <p>Only the approved public portrait, name and Campus Ambassador title appear on the website.</p>}
               {/^team(Add|Edit)/.test(modal.key) && <p>Only use portraits and links approved for public sharing. Uploaded photos are accessible by link even for hidden profiles. Leave both photo fields blank to keep the current portrait.</p>}
               {modal.key === 'event' && <p>Changing the stage, fee or registration window closes registration until the Founder publishes it again.</p>}
               {modal.key === 'paymentSetup' && <p>Upload a QR without a fixed amount. We check the ID against the image. Saving replaces the current details and pauses payments.</p>}
@@ -1119,7 +1141,7 @@ function App() {
               {modal.builder ? <RegistrationBuilder builder={modal.builder} Field={Field}/> : modal.key === 'design' ? (
                 <Designer designs={pages.Documents.designs} edition={event.name} fileUrl={fileUrl}/>
               ) : modal.fields.map((f) => (
-                f.key==='file' && /^team(Add|Edit)/.test(modal.key)
+                f.key==='file' && /^(team|ca)(Add|Edit)/.test(modal.key)
                   ? <PortraitField key={f.key} f={f} original={modal.original}/>
                   : <Field f={f} key={f.key} />
               ))}

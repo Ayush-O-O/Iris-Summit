@@ -1,14 +1,14 @@
 import {useEffect,useRef,useState} from 'react'
-import {committees} from './committees'
+import {eventUrl,type Entry,type Committee} from './Events'
 
 const point=(r:number,a:number)=>[r*Math.cos(a*Math.PI/180),r*Math.sin(a*Math.PI/180)]
 function band(r:number,R:number,a:number,b:number){
  const large=Number(b-a>180)
  return 'M'+point(r,a)+'A'+[r,r,0,large,1,...point(r,b)]+'L'+point(R,b)+'A'+[R,R,0,large,0,...point(R,a)]+'Z'
 }
-const step=234/committees.length
-function Sector({i,active,select}:{i:number,active:boolean,select:()=>void}){
- const a=153+step*i+2,b=a+step-4
+
+function Sector({i,active,select,committees,step}:{committees:Committee[],step:number,i:number,active:boolean,select:()=>void}){
+ const gap=Math.min(2,step/8),a=153+step*i+gap,b=a+step-2*gap
  return <g role="button" aria-label={committees[i].code} aria-pressed={active} tabIndex={0} className="sector"
  onClick={select} onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();select()}}}>
  <path className="zone" d={band(104,317,a,b)}/>
@@ -28,22 +28,32 @@ function Sector({i,active,select}:{i:number,active:boolean,select:()=>void}){
  })}
  </g>
 }
-function current(){
+function current(committees:Committee[]){
  return Math.max(0,committees.findIndex(c=>location.hash==="#"+encodeURIComponent(c.code)))
 }
-export function Chamber(){
+export function Chamber({event,events}:{event?:Entry,events:Entry[]}){
+ const committees=event?.committees||[]
+ const step=234/Math.max(1,committees.length)
+ const picker=<div className="rail">
+  {event&&<a href={eventUrl(event)}>{event.name} ↗</a>}
+  <span className="ticks"/>
+  <label>Committees &amp; Councils {events.length>1&&<select aria-label="Choose event" value={event?.number||''} onChange={e=>location.href='/committees?event='+e.target.value}>
+   {!event&&<option value="">Select an event</option>}
+   {events.map(x=><option key={x.number} value={x.number}>{x.name}</option>)}
+  </select>}</label></div>
  const [index,setIndex]=useState(0)
  const [matrix,setMatrix]=useState(false)
  useEffect(()=>{
-  const change=()=>setIndex(current())
+  const change=()=>setIndex(current(committees))
   change()
   window.addEventListener("hashchange",change)
   return ()=>window.removeEventListener("hashchange",change)
- },[])
+ },[event])
  function choose(i:number){location.hash=encodeURIComponent(committees[i].code);setIndex(i)}
- const c=committees[index],angle=153+(index+.5)*step
+ if(!event||!committees.length)return <main className="chamber">{picker}<section className="seriesIntro"><h1>{event?'Committees to be announced':'Choose an event'}</h1><a href="/events">All events ↗</a></section></main>
+ const c=committees[index]||committees[0],angle=153+(index+.5)*step
  return <main className="chamber">
- <div className="rail"><a href="/prism">IRIS Prism ↗</a><span className="ticks"/>Committees &amp; Councils</div>
+ {picker}
  <div className="choices" aria-label="Select a committee" role="group">{committees.map((item,i)=>
  <button key={item.code} aria-pressed={index===i} onClick={()=>choose(i)}><small>0{i+1}</small>{item.code}</button>)}</div>
  <section className="floor">
@@ -59,7 +69,7 @@ export function Chamber(){
       <text x="-365" y="4">180°</text><text x="365" y="4">0°</text>
     </g>
     <path d={band(317,322,153,387)} fill="#f8ecd5" stroke="#382b21"/>
-    {committees.map((item,i)=><Sector key={item.code} i={i} active={i===index} select={()=>choose(i)}/>)}
+    {committees.map((item,i)=><Sector step={step} committees={committees} key={item.code} i={i} active={i===index} select={()=>choose(i)}/>)}
     <g id="pointer" pointerEvents="none" aria-hidden="true">
      <path id="leader" d={"M"+point(56,angle)+"L"+point(211,angle)} stroke="#a64659" strokeWidth="1.6" fill="none"/>
      <g id="spot" transform={"translate("+point(211,angle)+")"}><circle r="16" fill="#d58a9477"/><circle r="9" fill="#ac4356" stroke="#fff4e1" strokeWidth="2"/></g>
@@ -72,45 +82,30 @@ export function Chamber(){
     </g>
     <circle r="54" fill="#f7ead3"/>
     <text y="-23" fontFamily="monospace" fontSize="12">IRIS Summit //</text>
-    <text id="centre" y="6" fontFamily="Georgia" fontSize="19">{c.code}</text>
+    <text id="centre" y="6" fontFamily="Georgia" fontSize="19">{c.code.length>14?c.code.slice(0,12)+"…":c.code}</text>
     <text y="28" fontSize="11" fontFamily="monospace">ASSEMBLY FLOOR</text>
    </g>
   </svg> <article aria-live="polite">
  <small>Committee briefing　 /　 0{index+1}</small>
  <h1>{c.title}</h1>
  <p>{c.room}</p>
- <dl><div><dt>Agenda</dt><dd>To be announced</dd></div><div><dt>Chair</dt><dd>TBD</dd></div><div><dt>Co-Chair</dt><dd>TBD</dd></div></dl>
+ <dl><div><dt>Agenda</dt><dd>{c.agenda||"To be announced"}</dd></div><div><dt>Chair</dt><dd>{c.board?.Chair||'TBD'}</dd></div><div><dt>Co-Chair</dt><dd>{c.board?.['Co-Chair']||'TBD'}</dd></div></dl>
  <button className="accent" onClick={()=>setMatrix(true)}>Check live seat matrix ↗</button>
  </article></section>
- <section className="prep"><div><small>Before the session</small><h2>Prepare for {c.code}</h2></div><p>{c.prep}</p></section>
- <div className="rail"><a href="/prism#interest">Check registration status ↗</a><span className="ticks"/><a href="/contact#write">Ask IRIS ↗</a></div>
- {matrix&&<Matrix key={c.code} code={c.code} close={()=>setMatrix(false)}/>}
+ {c.prep&&<section className="prep"><div><small>Before the session</small><h2>Prepare for {c.code}</h2></div><p>{c.prep}</p></section>}
+ <div className="rail"><a href={eventUrl(event)+"#interest"}>Check registration status ↗</a><span className="ticks"/><a href="/contact#write">Ask IRIS ↗</a></div>
+ {matrix&&<Matrix key={c.code} committee={c} name={event.name} close={()=>setMatrix(false)}/>}
  </main>
 }
-function Matrix({code,close}:{code:string,close:()=>void}){
+function Matrix({committee,name,close}:{committee:Committee,name:string,close:()=>void}){
  const ref=useRef<HTMLDialogElement>(null)
- const [filled,setFilled]=useState<number|null|undefined>()
- useEffect(()=>{
-  ref.current?.showModal()
-  const controller=new AbortController()
-  async function sync(){
-   try{
-    const response=await fetch("/api/seat-counts",{signal:controller.signal,cache:"no-store"})
-    if(!response.ok)throw Error()
-    const rows=await response.json()
-    const n=rows.find((row:{committee:string})=>row.committee===code)?.filled
-    setFilled(Number.isInteger(n)&&n>=0&&n<=30?n:null)
-   }catch{if(!controller.signal.aborted)setFilled(null)}
-  }
-  sync()
-  const timer=setInterval(sync,30000)
-  return ()=>{clearInterval(timer);controller.abort()}
- },[code])
+ const {code,seats,filled}=committee
+ useEffect(()=>{ref.current?.showModal()},[])
  return <dialog ref={ref} onClose={close} aria-labelledby="matrixTitle">
  <button id="close" aria-label="Close" onClick={()=>ref.current?.close()}>×</button>
- <small>IRIS Prism / {code}</small><h2 id="matrixTitle">Seat matrix</h2>
- <p aria-live="polite">{filled===undefined?"Checking seat count…":filled===null?"Seat count unavailable":filled+" of 30 seats filled"}</p>
- <div className={filled==null?"seats unknown":"seats"} aria-hidden="true">{Array.from({length:30},(_,i)=>
+ <small>{name} / {code}</small><h2 id="matrixTitle">Seat matrix</h2>
+ <p aria-live="polite">{filled===undefined?"Checking seat count…":filled===null?"Seat count unavailable":filled+" of "+seats+" seats filled"}</p>
+ <div className={filled==null?"seats unknown":"seats"} aria-hidden="true">{Array.from({length:seats},(_,i)=>
  <svg key={i} viewBox="0 0 44 40" className={filled!=null&&i<filled?"solid":""}><rect x="2" y="2" width="40" height="15" rx="2"/><path d="M2 12H42"/><circle cx="22" cy="28" r="7.5"/></svg>)}</div>
  <p>Solid marks show filled seats. Portfolio assignments are private.</p></dialog>
 }

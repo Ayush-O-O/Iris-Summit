@@ -43,7 +43,7 @@ async function route(req,env,ctx){
   if(origin!==env.APP_ORIGIN)env={...env,APP_ORIGIN:origin}
   if(path.startsWith('/media/'))return media(req,env,ctx)
   const get=req.method==='GET'
-  if(path==='/team/roster.js' && (get||req.method==='HEAD'))return roster(req,env,ctx)
+  if(path==='/team/roster.js' && (get||req.method==='HEAD'))return roster(req,env)
   if((get||req.method==='HEAD') && url.origin===publicOrigin){
     if(path===keyPath)return keyResponse(get)
     if(path==='/sitemap.xml')return new Response(get?sitemap:null,{headers:{'Content-Type':'application/xml; charset=utf-8'}})

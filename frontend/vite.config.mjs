@@ -1,10 +1,9 @@
 import {campaignEditor} from './campaign-editor.mjs'
-import {teamEditor} from './team-editor.mjs'
 import { defineConfig } from 'vite'
 import { fileURLToPath } from 'node:url'
 const here = path => fileURLToPath(new URL(path, import.meta.url))
 export default defineConfig({
-  plugins:[campaignEditor(here('..')),teamEditor(here('../public/team'))],
+  plugins:[campaignEditor(here('..'))],
   root:here('./'),
   publicDir:here('../public'),
   server:{host:'127.0.0.1',port:5173,strictPort:true,open:false,proxy:{'/api':'http://127.0.0.1:3000'}},

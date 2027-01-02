@@ -1,19 +1,72 @@
-import {useState} from "react"
+import {useState,useEffect,useContext,createContext} from "react"
 import catalogue from "../events.json"
-type Base={number:string,sponsored?:boolean}
-type Entry=Base&({sealed:true}|{sealed?:false,name:string,format:string,summary:string,page?:string,action?:string,link?:string,featured?:boolean})
-export const events=catalogue as Entry[]
-export const partner=events.find(e=>e.sponsored)!
+import {committees as legacy} from "./committees"
+export type Committee={code:string,title:string,room:string,prep:string,agenda?:string,seats:number,filled?:number,board?:Record<string,string>}
+export type Entry={
+ number:string,sponsored?:boolean,sealed?:boolean,id?:string,name:string,format:string,summary:string,
+ page?:string,stage?:string,open?:boolean,start?:string,end?:string,time?:string,fee?:number,
+ hero?:string,intro?:string,fields?:string,label?:string,card?:string,registration?:string,heading?:string,
+ opens?:string,closes?:string,poster?:string,faq?:string,committees?:Committee[]
+}
+type ProgrammeData={upcoming?:boolean,events:Entry[],directory?:{title?:string,intro?:string,fields?:string},loaded?:boolean,error?:boolean}
+export const partner=catalogue[1] as Entry
 export const partnerLabel="Event "+partner.number
-export const featured=events.find(e=>!e.sealed&&e.featured)
-export const register=featured&&!featured.sealed?(featured.page||featured.link||"/events"):"/events"
-export const eventUrl=(e:Entry)=>!e.sealed&&e.page?e.page:"/event-"+e.number
-export const title=(e:Entry)=>e.sealed?"Event "+e.number:e.name
+export const register="/prism"
+export const eventUrl=(e:Entry)=>e.number==="01"?"/prism":"/event-"+e.number
+export const committeeUrl=(e:Entry)=>"/committees?event="+e.number
+export const title=(e:Entry)=>e.label||(e.sealed?"Event "+e.number:e.name)
+export const stage=(e:Entry)=>e.sealed?"Under seal":e.open?"Registrations open":e.stage==="Registrations open"?"Registration closed":e.stage||"Registration status"
+const initial:ProgrammeData={events:[{...catalogue[0] as Entry,id:'prism',committees:legacy.map(c=>({...c,seats:30}))},partner]}
+export const ProgrammeContext=createContext(initial)
+export function useProgramme(){
+ const [data,set]=useState(initial)
+ useEffect(()=>{
+  const controller=new AbortController()
+  let busy=false,last=''
+  async function refresh(){
+   if(busy||document.hidden)return
+   busy=true
+   try{
+    const response=await fetch('/api/programme',{cache:'no-store',signal:controller.signal})
+    if(!response.ok)throw Error()
+    const raw=await response.text()
+    if(raw===last)return
+    const next:ProgrammeData=JSON.parse(raw)
+    if(!Array.isArray(next.events))throw Error()
+    if(next.upcoming)next.events.push({...partner})
+    for(const e of next.events){
+     e.sponsored=e.number==='02'
+     e.format=e.format||'TBD'
+     for(const c of e.committees||[]){
+      const prior=e.id==='prism'?legacy.find(x=>x.code.toLowerCase()===c.code.toLowerCase()|| (x.code==='MARVEL' && /^marvel/i.test(c.code))):undefined
+      c.title=c.title||prior?.title||c.code
+      c.room=c.room||prior?.room||''
+      c.prep=c.prep||prior?.prep||''
+     }
+    }
+    last=raw
+    set({...next,loaded:true})
+   }catch{
+    if(!controller.signal.aborted){last='';set(prev=>({...prev,error:true}))}
+   }finally{busy=false}
+  }
+  refresh()
+  const timer=setInterval(refresh,30000)
+  document.addEventListener('visibilitychange',refresh)
+  return ()=>{controller.abort();clearInterval(timer);document.removeEventListener('visibilitychange',refresh)}
+ },[])
+ return data
+}
+export function Details({fields}:{fields?:string}){
+ const rows:[string,string][]=JSON.parse(fields||'[]')
+ return rows.length?<dl className="extraDetails">{rows.map(([key,value],i)=><div key={i}><dt>{key}</dt><dd>{value}</dd></div>)}</dl>:null
+}
 export function Programme(){
+ const {events}=useContext(ProgrammeContext)
  return <section className="programme" aria-label="IRIS events">
  {events.map(e=><a key={e.number} href={eventUrl(e)}>
- <small>Event {e.number}</small><span>{e.sealed?<i>Under seal</i>:e.name}</span>
- <small>{e.sealed?"Preview":e.format}　↗</small>
+ <small>Event {e.number}</small><span>{title(e)}</span>
+ <small>{stage(e)}　↗</small>
  </a>)}
  </section>
 }
@@ -80,14 +133,17 @@ function Invitation({event}:{event:Entry}){
 }
 function EventIndex(){
  const [index,pick]=useState(0)
- const event=events[index]
+ const {events,directory}=useContext(ProgrammeContext)
+ const event=events[index]||events[0]
+ if(!event)return <main className="series"><section className="seriesIntro"><h1>{directory?.title||'Our events'}</h1><p>{directory?.intro||'No events to display yet.'}</p><Details fields={directory?.fields}/></section></main>
  return <main className="series">
  <div className="rail">IRIS Summit<span className="ticks"/>Event programme</div>
  <section className="seriesIntro showcase">
-  <div><small>Edition {event.number}　/　{event.sealed?"Under seal":event.format}</small>
-   <h1>Our <i>events.</i></h1>
-   <div aria-live="polite"><h2>{event.sealed?"Event "+event.number:title(event)}</h2>
-   <p>{event.sealed?"This invitation is sealed. Only the number is public for now.":event.summary}</p></div>
+  <div><small>Edition {event.number}　/　{stage(event)}</small>
+   <h1>{directory?.title||<>Our <i>events.</i></>}</h1>
+   {directory?.intro&&<p>{directory.intro}</p>}<Details fields={directory?.fields}/>
+   <div aria-live="polite"><h2>{title(event)}</h2>
+   <p>{event.card||(event.summary||'').slice(0,220)+(event.summary?.length>220?'…':'') || (event.sealed?'This invitation is sealed. More details will follow.':stage(event))}</p></div>
    <a className="accent" href={eventUrl(event)}>{event.sealed?"Preview the invitation":"Explore "+event.name} ↗</a>
   </div>
   <div className="passStack"><a href={eventUrl(event)} aria-label={"Open "+title(event)}><Invitation event={event} key={event.number}/></a>
@@ -105,9 +161,9 @@ export function EventPage({entry}:{entry?:Entry}){
  return <main className="series">
  <div className="rail"><a href="/events">← All events</a><span className="ticks"/>Event {entry.number}</div>
  <section className="seriesIntro feature"><div><small>IRIS Summit　/　Event {entry.number}</small>
- {entry.sealed?<><h1>We’re keeping<br/>this one <i>sealed.</i></h1>
- <p>For now, you get a number. When we break the seal, you’ll get the name. Watch this space.</p></>:<><h1>{entry.name}</h1><small>{entry.format}</small><p>{entry.summary}</p>
- {entry.action&&entry.link&&<a className="accent" href={entry.link}>{entry.action} ↗</a>}</>}
+ <h1>{entry.hero||<>We’re keeping<br/>this one <i>sealed.</i></>}</h1>
+ <p>{entry.summary||'When we break the seal, you’ll get the name. Watch this space.'}</p>
+ <Details fields={entry.fields}/>
  {entry.sponsored&&<div className="actions"><a className="accent" href="/sponsorship">Partner with Event {entry.number} ↗</a></div>}
  </div>{entry.sealed&&<Seal number={entry.number}/>}</section>
  <Programme/></main>

@@ -1,5 +1,5 @@
 import {Contact,DelegatePortal,Footer} from "./Contact"
-import {events, eventUrl, register, title, Programme, EventPage, partnerLabel} from "./Events"
+import {ProgrammeContext,useProgramme,stage,committeeUrl, eventUrl, register, title, Programme, EventPage, partnerLabel} from "./Events"
 import {Support} from "./Support"
 import tiers from "./tiers.json"
 import {About} from "./About"
@@ -47,13 +47,24 @@ export function App({path}:{path:string}){
     return ()=>{media.removeEventListener("change",reset);document.removeEventListener("click",closeMenus);document.removeEventListener("keydown",escape)}
   },[])
   const route=path.replace(/(\.html|\/)$/,"")
+  const data=useProgramme()
+  const {events}=data
   const entry=events.find(e=>eventUrl(e)===route)
   useEffect(()=>{
     if(!document.querySelector('link[rel="canonical"]'))document.title=route===""||route==="/index"?"IRIS Summit":(route==="/contact"?"Contact":route==="/delegate-portal"?"Delegate Portal":entry?title(entry):route==="/events"?"Events":route==="/fundraiser"?"Fundraiser":route==="/sponsorship"?"Sponsorship":route==="/about"?"Our Story":route==="/campus-ambassador"?"Campus Ambassadors":route==="/teams"?"Secretariat & Teams":route==="/committees"?"Committees & Councils":"IRIS Prism")+" • IRIS Summit"
     const id=location.hash.slice(1)
     if(id)document.getElementById(id)?.scrollIntoView()
   },[])
-  return <><header>
+  const editions=events.filter(e=>!e.sealed)
+  const selected=!data.loaded||typeof window==='undefined'?'':new URLSearchParams(location.search).get('event')
+  const current=entry&&!entry.sealed?entry:selected?editions.find(e=>e.number===selected):editions.find(e=>e.open)||editions[0]
+  const feature=editions.find(e=>e.open)||editions[0]
+  const eventRoute=/^\/event-\d+$/.test(route)||route==='/prism'
+  useEffect(()=>{
+   if(entry)document.title=title(entry)+' • IRIS Summit'
+   if(data.loaded&&location.hash)document.getElementById(location.hash.slice(1))?.scrollIntoView()
+  },[entry?.name,entry?.label,data.loaded])
+  return <ProgrammeContext.Provider value={data}><header>
   <a className="brand" href="/"><img src="/assets/logo.webp" alt="IRIS Summit emblem" aria-hidden="true"/><span>IRIS Summit<small>Model United Nations</small></span></a>
   <button type="button" className="navSwitch" aria-label={expanded?"Close menu":"Open menu"} aria-expanded={expanded} aria-controls="mainNav" onClick={()=>setExpanded(v=>!v)}>
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d={expanded?"M5 5L19 19M19 5L5 19":"M2 5H22M2 12H22M2 19H22"}/></svg>
@@ -61,10 +72,10 @@ export function App({path}:{path:string}){
   <nav id="mainNav" aria-label="Main" data-expanded={expanded}>
     <details>
       <summary>Summit &amp; Portal</summary>
-      <div className="drop">
+      <div className="drop" style={{maxHeight:"75vh",overflowY:"auto"}}>
         <a href="/events">All events <em>Explore ↗</em></a>
-        {events.map(e=><a key={e.number} href={eventUrl(e)}>{e.number} / {e.sealed?"Under seal":e.name}<em>{e.sealed?"Preview":"Explore"} ↗</em></a>)}
-        <a href="/committees">Committees &amp; Councils</a>
+        {events.map(e=><a key={e.number} href={eventUrl(e)}>{e.number} / {title(e)}<em>{stage(e)} ↗</em></a>)}
+        <a href={current?committeeUrl(current):"/committees"}>Committees &amp; Councils</a>
         <a href="/delegate-portal">Delegate Portal</a>
         <a href="/campus-ambassador">Campus Ambassadors</a>
       </div>
@@ -81,17 +92,18 @@ export function App({path}:{path:string}){
     </details>
   </nav>
   <a className="badge" href="/events">All events ↗</a>
-  <a className="accent" href={register}>IRIS Prism ↗</a>
+  <a className="accent" href={feature?eventUrl(feature):"/events"}>{feature?title(feature):"Events"} ↗</a>
 <details className="profile"><summary aria-label="Profile"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></summary>
-    <div className="drop"><a href="/portal">Member sign in ↗</a><a href="/delegate-portal">Delegate Portal</a><a href="/prism#interest">Registration status</a></div>
+    <div className="drop"><a href="/portal">Member sign in ↗</a><a href="/delegate-portal">Delegate Portal</a><a href={current?eventUrl(current)+"#interest":"/events"}>Registration status</a></div>
   </details>
 </header>
-{route==="/contact"?<Contact/>:route==="/delegate-portal"?<DelegatePortal/>:route==="/events"||(entry&&route!=="/prism")?<EventPage entry={entry}/>:route==="/sponsorship"||route==="/fundraiser"?<Support sponsor={route==="/sponsorship"}/>:route==="/about"?<About/>:route==="/campus-ambassador"?<Campus/>:route==="/teams"?<Teams/>:route==="/committees"?<Chamber/>:["/prism","/iris-prism","/event-01","/summit"].includes(route)?<Prism/>:<Home show={show}/>}
+{data.error&&<p role="alert">Live event information is unavailable. Check the portal before registering.</p>}
+{route==="/contact"?<Contact/>:route==="/delegate-portal"?<DelegatePortal/>:route==="/events"?<EventPage/>:eventRoute?entry?(entry.sealed?<EventPage entry={entry}/>:<Prism key={entry.number} event={entry}/>):<main className="seriesIntro"><h1>{data.loaded?'Event unavailable':data.error?'Programme unavailable':'Loading event…'}</h1><a href="/events">All events ↗</a></main>:route==="/sponsorship"||route==="/fundraiser"?<Support sponsor={route==="/sponsorship"}/>:route==="/about"?<About/>:route==="/campus-ambassador"?<Campus/>:route==="/teams"?<Teams/>:route==="/committees"?<Chamber key={current?.number} event={current} events={editions}/>:<Home show={show}/>}
 <Footer/>
 <dialog ref={dialog} aria-labelledby="topic"><button id="close" aria-label="Close" onClick={()=>dialog.current?.close()}>×</button>
 <h2 id="topic">{topic}</h2><p>{notices[topic]}</p>
 </dialog>
-</>
+</ProgrammeContext.Provider>
 }
 function Home({show}:{show:(key:keyof typeof notices)=>void}){
  useEffect(startHome,[])
@@ -102,7 +114,7 @@ function Home({show}:{show:(key:keyof typeof notices)=>void}){
       <small>IRIS Summit · Student-led</small>
       <h1>Bridging Diplomacy.<br/>Shaping Constitutional<br/>Prestige.</h1>
       <h2>Model United Nations for school and college students</h2>
-      <p>IRIS Summit is a student-led MUN series. Our first conference, IRIS Prism, takes place online. Explore the <a href="/committees"><u>five committees</u></a> and check <a href="/prism#interest"><u>registration status</u></a>.</p>
+      <p>IRIS Summit is a student-led MUN series. Our first conference, IRIS Prism, takes place online. Explore the <a href="/committees"><u>committee lineup</u></a> and check <a href="/prism#interest"><u>registration status</u></a>.</p>
       <div className="actions">
         <a className="accent" href={register}>IRIS Prism ↗</a>
         <a className="outline" href="/events">Explore events ↗</a>
@@ -165,7 +177,7 @@ function Home({show}:{show:(key:keyof typeof notices)=>void}){
     <details><summary>Do all IRIS events follow the same format?</summary>
     <p>Each event has its own format and programme. IRIS Prism takes place online. Visit <a href="/events">our events page</a> for announcements.</p></details>
     <details><summary>Can I reserve a seat for IRIS Prism?</summary>
-    <p>Registration hasn’t opened yet. Check <a href="/prism#interest">IRIS Prism registration status ↗</a> for application dates and instructions.</p></details>
+    <p>Check <a href="/prism#interest">IRIS Prism registration status ↗</a> for application dates and instructions.</p></details>
   </section>
 
   <section id="sponsorship" aria-labelledby="partner-title">

@@ -258,3 +258,13 @@ header:has(+.prism)>.accent:hover{background:#faecd7;color:#191718}
  .showcase h2{margin-top:.65em}
  .passStack{max-width:440px;width:100%;justify-self:center}
 }
+.prism .opening>div,.seriesIntro>div,.prism dl div,.chamber article{min-width:0;overflow-wrap:anywhere}
+.prism .longTitle{font-size:clamp(44px,5vw,92px);line-height:1.03}
+.prism p,.extraDetails dd,.seriesIntro p,.chamber dd{white-space:pre-line;overflow-wrap:anywhere}
+.extraDetails,.prism .extraDetails{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:24px;padding:24px 0}
+.extraDetails dt{font:13px monospace;text-transform:uppercase;letter-spacing:.08em}
+.extraDetails dd{margin:8px 0 0;font:20px/1.4 Georgia}
+.chamber .choices{flex-wrap:wrap;gap:0 3vw}
+.chamber .rail select{max-width:45vw;padding:8px;background:transparent;color:inherit;border:1px solid currentColor}
+.chamber dialog{max-height:85vh;overflow:auto}
+.prism .line{overflow-wrap:anywhere}

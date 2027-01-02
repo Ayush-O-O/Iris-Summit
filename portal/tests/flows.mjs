@@ -487,3 +487,26 @@ test('one approval notice per recipient and participation only after valid allot
   assert.equal(notices(manual.user),1)
   assert.equal(notices(desk),1)
 })
+
+test('public preview, published copy and CA upload are separate from registration and identity',()=>{
+  const {rows,create,event,as}=setup()
+  const secretary=create(['President'])
+  const edit=()=>workspace(rows,secretary,{role:'President'},Date.now(),true,[],true)
+  event.registrationPublished=true
+  const fields='[["Venue","Online"]]'
+  edit().apply('sealCopy',{sealTitle:'Coming soon',sealFields:fields})
+  edit().apply('pageCopy',{pageTitle:'New event',pageFields:fields})
+  edit().apply('directoryCopy',{directoryTitle:'Our editions'})
+  assert.equal(event.sealTitle,'Coming soon')
+  assert.equal(event.pageTitle,'New event')
+  assert.equal(event.directoryTitle,'Our editions')
+  assert.equal(event.registrationPublished,true)
+  assert.throws(()=>edit().apply('pageCopy',{pageFields:'[["malformed"]]'}))
+  const visitor=as(create([DEL]),DEL)
+  assert.throws(()=>visitor.apply('sealCopy',{}))
+  assert.throws(()=>visitor.apply('caAdd',{}))
+  const changes=edit().apply('caAdd',{name:'Sample',visibility:'Published',bio:'ignored',instagram:'ignored'},{...file,type:'image/webp'})
+  assert.deepEqual(changes.find(x=>x.kind==='TeamDirectory').profiles[0],{
+    name:'Sample',role:'Campus Ambassador',group:'ca',image:'/media/'+file.key+'.webp',hidden:false
+  })
+})

@@ -19,8 +19,6 @@ export function storage(env, bucket) {
       subject_id: identity.subject, requested_event:event,
     }),
     programme: () => rpc('programme'),
-    portraitReport: results => rpc('portrait_report',{results}),
-    importPortraits: paths => rpc('import_portraits',{paths}),
     website: section => rpc('website', {section}),
     revision: () => rpc('revision'),
     load: (identity, event) => rpc('scope', {

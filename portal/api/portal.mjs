@@ -178,6 +178,7 @@ export function workspace(rows, user, scope = {}, now = Date.now(), staging = fa
         'profile',
         'confirmProfile',
         'createEvent',
+        'directoryCopy',
         'event',
         'read',
         'ticket',
@@ -419,6 +420,46 @@ export function workspace(rows, user, scope = {}, now = Date.now(), staging = fa
       'Event settings',
       registrationHint + ' Dates use India Standard Time. Archiving locks operational changes.',
     )
+    const custom=(key,label)=>O(key,label,'textarea',event[key])
+    function copy(v){
+      for(const key of ['pageFields','sealFields','directoryFields','faq']){
+        if(!v[key])continue
+        let entries
+        try {entries=JSON.parse(v[key])} catch {}
+        check(Array.isArray(entries) && entries.length<=24 && entries.every(pair=>
+          Array.isArray(pair) && pair.length===2 && pair.every((x,i)=>typeof x==='string' &&
+            x.trim() && x.length<=(i?1600:100))), 'Use up to 24 complete label and text pairs.')
+      }
+      if(v.file){
+        const ext={'image/png':'png','image/jpeg':'jpg','image/webp':'webp'}[v.file.type]
+        check(ext,'Choose an image.')
+        const objectKey=v.file.key+'.'+ext
+        add('PublicAsset',{title:'Event poster · '+event.name,objectKey,size:v.file.size})
+        v.poster='/media/'+objectKey
+      }
+      delete v.file
+      edit(event,v)
+    }
+    const web=page('Public event page','Drafts show only the sealed preview. Published editions use the event settings and the full page below. Blank fields use defaults. Archived events disappear from the programme.')
+    act(web,'sealCopy','Edit sealed preview',[
+      O('sealLabel','Public menu and directory label','text',event.sealLabel),
+      O('sealTitle','Public hero title','text',event.sealTitle),
+      custom('sealText','Public teaser'),custom('sealFields','Public preview fields')
+    ],copy)
+    act(web,'pageCopy','Edit published page',[
+      O('cardTitle','Menu and directory label','text',event.cardTitle),
+      custom('cardText','Directory summary'),O('pageTitle','Hero title','text',event.pageTitle),
+      custom('pageIntro','Hero text'),O('startTime','Start time with time zone','text',event.startTime),
+      custom('pageFields','Custom details'),O('committeeHeading','Committee heading','text',event.committeeHeading),
+      custom('registrationText','Registration instructions'),custom('faq','Frequently asked questions'),
+      file('Public event poster · JPEG, PNG or WebP',true,'image')
+    ],copy)
+    if(event.poster)act(web,'clearEventPoster','Remove event poster',[],()=>edit(event,{poster:''}),true)
+    if(e==='prism')act(web,'directoryCopy','Edit events directory',[
+      O('directoryTitle','Directory hero title','text',event.directoryTitle),
+      custom('directoryIntro','Directory introduction'),custom('directoryFields','Directory fields')
+    ],copy)
+    else web.hint+=' Switch to IRIS Prism to edit the shared directory.'
     function settings(x) {
       return [
         F('name', 'Event name', 'text', x.name),
@@ -1128,6 +1169,9 @@ export function workspace(rows, user, scope = {}, now = Date.now(), staging = fa
       F('name', 'Committee', 'text', c?.name),
       F('seats', 'Number of seats', 'number', String(c?.seats || 30)),
       O('agenda', 'Agenda', 'textarea', c?.agenda),
+      O('fullName','Public full title','text',c?.fullName),
+      O('briefing','Public briefing','textarea',c?.briefing),
+      O('prep','Public preparation advice','textarea',c?.prep),
       O('list', 'Portfolios, one per line', 'textarea', c?.list),
     ]
     if (da)
