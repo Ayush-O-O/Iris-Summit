@@ -457,6 +457,10 @@ function App() {
     L(30)
     window.scrollTo(0, 0)
   }
+  const loginNotices = useRef(new Map())
+  const claiming = useRef(false)
+  const readLive = useRef(null)
+  const [digest, showDigest] = useState(null)
   const requested=new URLSearchParams(location.search).get('event')
   const initial=requested?scope(requested):''
   async function load(query = scope(), quiet = false) {
@@ -470,6 +474,10 @@ function App() {
         ['Delegate', 'Campus Ambassador', 'Visitor'].includes(state.role)
       )
         go(requested===state.event?.id && state.pages['My registration']?'My registration':'All events')
+      if (landing.current) loginNotices.current.clear()
+      const context = JSON.stringify([state.id, state.event?.id, state.role])
+      if (!loginNotices.current.has(context))
+        loginNotices.current.set(context, new Set(state.popups?.map(x => x.id)))
       if (state.onboarding && (landing.current || !quiet)) open(state.onboarding)
       landing.current = false
       set(state)
@@ -499,8 +507,42 @@ function App() {
   useEffect(() => {
     load(initial)
   }, [])
+  const context = JSON.stringify([v?.id, v?.event?.id, v?.role])
+  const [visible, setVisible] = useState(!document.hidden)
+  useEffect(() => {
+    const change = () => setVisible(!document.hidden)
+    document.addEventListener('visibilitychange', change)
+    return () => document.removeEventListener('visibilitychange', change)
+  }, [])
+  useEffect(() => {
+    if (!v || !visible || modal || busy || refreshing || digest || claiming.current) return
+    const batch = v.popups?.filter(x => v.role !== 'Delegate' || loginNotices.current.get(context)?.has(x.id))
+    if (!batch?.length) return
+    const body = new FormData()
+    body.set('key', 'claimPopups')
+    body.set('rev', v.revision)
+    body.set('values', JSON.stringify({ids: batch.map(x => x.id)}))
+    const requestId = seq.current
+    claiming.current = true
+    api('/api/portal?' + scope(), body).then(() => {
+      showDigest({context, batch, day: v.today})
+      set(prev => prev === v ? {...v, revision: v.revision + 1, viewTag: null, popups: []} : prev)
+    }).catch(error => {
+      // Stagger concurrent claims when many members receive the same announcement.
+      const delay = error.status === 409 ? 500 + Math.random() * 2000 : 30000
+      setTimeout(() => {
+        if (seq.current === requestId) readLive.current?.()
+      }, delay)
+    }).finally(() => { claiming.current = false })
+  }, [v, visible, modal, busy, refreshing, digest, context])
+  useEffect(() => {
+    if (!digest) return
+    if (digest.context !== context || digest.day !== v?.today) { showDigest(null); return }
+    const expiry = Date.parse(v.today + 'T00:00:00+05:30') + 86400000
+    const timer = setTimeout(() => showDigest(null), Math.max(0, expiry - Date.now()))
+    return () => clearTimeout(timer)
+  }, [digest, context, v?.today])
   const [connected,connection] = useState(false)
-  const readLive = useRef(null)
   const queued = useRef(false)
   const liveEvent = v?.role && v.role !== 'Visitor' ? v.event?.id : null
   useEffect(() => {
@@ -526,9 +568,14 @@ function App() {
       if (!document.hidden) load(scope(), true)
     }
     const timer = setInterval(update, 60000)
+    const evening = Date.parse(v.today + 'T18:00:00+05:30') - Date.now()
+    const boundary = v.staff && evening > 0 ? setTimeout(update, evening + 100) : null
+    document.addEventListener('visibilitychange', update)
     window.addEventListener('focus', update)
     return () => {
       clearInterval(timer)
+      clearTimeout(boundary)
+      document.removeEventListener('visibilitychange', update)
       window.removeEventListener('focus', update)
     }
   }, [v, modal, busy, refreshing])
@@ -901,6 +948,20 @@ function App() {
             {s}
           </button>
         ))}
+        {(overview || page === 'All events') && ['Visitor', 'Delegate'].includes(role) &&
+          pages.Partners?.rows.length > 0 && (
+          <section className="partner-banners" aria-label="Official partners">
+            <h2>Our official partners</h2>
+            {pages.Partners.rows.map(r => (
+              <article key={r.file.key}>
+                <img src={fileUrl(r.file)} alt={r.title + ' · ' + r.meta} loading="lazy" />
+                <h3>{r.title} · {r.meta}</h3>
+                <p>{r.details.Offer}</p>
+                {r.url && <a href={r.url} target="_blank" rel="noopener noreferrer">Visit partner ↗</a>}
+              </article>
+            ))}
+          </section>
+        )}
         {overview ? (
           <>
             <div className="stats">
@@ -994,12 +1055,6 @@ function App() {
                     <p>* Perks are subject to change and approval.</p>
                   </section>
                 )}
-                {pages.Partners?.rows.length > 0 && role === 'Delegate' && (
-                  <section>
-                    <h2>Our official partners</h2>
-                    {pages.Partners.rows.map(record)}
-                  </section>
-                )}
               </div>
               <div>
                 <section>
@@ -1070,6 +1125,27 @@ function App() {
           <p>{v.today} · IST</p>
         </footer>
       </main>
+      {digest?.context === context && !modal && visible && (
+        <Modal close={() => showDigest(null)}>
+          <h2>{role === 'Delegate' ? 'New notifications' : 'Reminders'}</h2>
+          <p>{event?.name}</p>
+          {digest.batch.map(item => (
+            <article className="reminder-item" key={item.id}>
+              <strong>{item.title}</strong>
+              <p>{item.meta}</p>
+              <button className="outline" onClick={() => {
+                showDigest(null)
+                go(item.page)
+                if (item.page === 'Daily reports') {
+                  const report = pages[item.page]?.buttons.find(x => x.key === 'report')
+                  if (report) action(report)
+                }
+              }}>{item.page === 'Daily reports' ? 'Fill report' : 'Open ' + item.page}</button>
+            </article>
+          ))}
+          <button className="primary" onClick={() => showDigest(null)}>Dismiss</button>
+        </Modal>
+      )}
       {modal && (
         <Modal close={close} profile={modal.profile} required={modal.key==='confirmProfile'}>
           {modal.profile ? (

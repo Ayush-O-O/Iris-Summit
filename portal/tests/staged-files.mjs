@@ -140,3 +140,26 @@ test('production registration POST honors publication and staging stays locked',
   assert(rows.some(r=>r.kind==='Registration' && r.user==='other'))
  } finally {delete process.env.IRIS_EVENT_REGISTRATION}
 })
+
+test('partner banners upload and replace through Worker storage, with published-only visitor and delegate reads',async()=>{
+ const {rows,upload,get,denied,objects}=fixture()
+ rows.push({id:'brand',e:'p',kind:'Sponsorship',status:'Approved',name:'Partner'})
+ rows.find(x=>x.id==='mdesk').roles=['Sponsorship']
+ rows.splice(rows.findIndex(x=>x.id==='mother'),1)
+ const fields={sponsor:'brand',title:'Partner banner',details:'Welcome',order:'1'}
+ await assert.rejects(upload('owner','promo',fields,image))
+ await assert.rejects(upload('desk','promo',fields,pdf),/image/)
+ assert.equal(objects.size,0)
+ const key=await upload('desk','promo',fields,image)
+ const banner=rows.find(x=>x.kind==='Promotion')
+ await denied('owner',key)
+ await denied('other',key)
+ banner.status='Published'
+ for(const viewer of ['owner','other']) assert.equal(await (await get(viewer,key)).text(),image)
+ const next=await upload('desk','art:'+banner.id,fields,image+' new')
+ await denied('other',key)
+ assert.equal(await (await get('other',next)).text(),image+' new')
+ rows.find(x=>x.id===banner.id).status='Hidden'
+ await denied('owner',next)
+ await denied('other',next)
+})

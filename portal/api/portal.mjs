@@ -365,6 +365,25 @@ export function workspace(rows, user, scope = {}, now = Date.now(), staging = fa
   const notes = items('Notice').filter(
     (n) => n.to === user || (n.to === 'All' && mine) || n.to === role,
   )
+  // Display receipts are separate from the user's explicit inbox read state.
+  const popups = []
+  const shown = new Set(mine?.popupIds || [])
+  const scheduled = mine?.roles.some(isStaff) && !ended && event.status !== 'Archived'
+    ? items('Meeting').filter(x => x.ids.includes(user) && !x.present && x.day >= today)
+    : []
+  const pendingIds = new Set(scheduled.map(x => 'meeting:' + x.id))
+  if (mine?.roles.includes(DEL))
+    for (const n of items('Notice')) {
+      if (n.read?.includes(user) || n.meeting || ![user, 'All', DEL].includes(n.to)) continue
+      const id = 'notice:' + n.id
+      pendingIds.add(id)
+      if (del && !shown.has(id))
+        popups.push({ id, title: n.title, meta: date(n.at), page: 'Notifications' })
+    }
+  for (const x of scheduled) {
+    const id = 'meeting:' + x.id
+    if (staff && !shown.has(id)) popups.push({ id, title: x.title, meta: 'Meeting · ' + x.day, page: 'Meetings' })
+  }
   for (const n of notes.slice().reverse()) {
     const seen = n.read?.includes(user),
       r = row(notifications, n.title, date(n.at), seen ? 'Read' : 'Unread')
@@ -1421,11 +1440,12 @@ export function workspace(rows, user, scope = {}, now = Date.now(), staging = fa
       if (fin && x.status === 'Pending') review(r, x, () => unique(x, x.id))
     }
   }
-  if (sp || del || sec) {
+  const partnerAudience = del || (role === 'Visitor' && !mine)
+  if (sp || partnerAudience || sec) {
     const visible = items('Promotion')
       .filter(
         (t) =>
-          by(t.sponsor)?.status === 'Approved' &&
+          sponsors.some(x => x.id === t.sponsor && x.status === 'Approved') &&
           t.status === 'Published' &&
           (!t.start || t.start <= today) &&
           (!t.end || t.end >= today),
@@ -1450,21 +1470,21 @@ export function workspace(rows, user, scope = {}, now = Date.now(), staging = fa
             F('order', 'Display order', 'number', '1'),
             O('start', 'From', 'date'),
             O('end', 'Through', 'date'),
-            file('Logo or poster', false, 'image'),
+            file('Partner banner · JPG, PNG or WebP up to 5 MB', false, 'image'),
           ],
           (v) => {
             check(!v.start || !v.end || v.start <= v.end, 'Check dates')
             add('Promotion', { ...v, status: 'Draft' })
           },
         )
-      for (const t of del ? visible : items('Promotion')) {
+      for (const t of partnerAudience ? visible : items('Promotion')) {
         const r = row(
           p,
           by(t.sponsor).name,
           t.title,
           t.status,
           { Offer: t.details },
-          t.file,
+          t.file, true,
         )
         r.url = t.url
         if (sp) {
@@ -1794,6 +1814,9 @@ export function workspace(rows, user, scope = {}, now = Date.now(), staging = fa
       (x) => x.actor === user && x.role === role && x.day === today,
     )
     if (!submitted && !ended && event.status !== 'Archived') {
+      if (hour >= 18 && mine.reportPopup?.[role] !== today)
+        popups.unshift({ id: 'report:' + today, title: 'Submit your daily report',
+          meta: role + ' · ' + today + ' · Due at 9 PM IST', page: 'Daily reports' })
       if (hour >= 21)
         alerts.unshift([
           'Daily reports',
@@ -1856,8 +1879,8 @@ export function workspace(rows, user, scope = {}, now = Date.now(), staging = fa
           F('ids', 'Participants', { multi: people(staffers) }),
         ],
         (v) => {
-          add('Meeting', v)
-          v.ids.forEach((u) => notice(u, v.title + ' · ' + v.day))
+          const meeting = add('Meeting', v)
+          v.ids.forEach(to => add('Notice', { to, title: v.title + ' · ' + v.day, meeting: meeting.id }))
         },
       )
     for (const x of items('Meeting').filter(
@@ -2245,6 +2268,16 @@ export function workspace(rows, user, scope = {}, now = Date.now(), staging = fa
   if (!metrics.length) metric('Events', events.length, 'Available')
   for (const [p, msg] of alerts)
     row(notifications, msg, today, 'Pending').jump = p
+  // The revision check on POST serializes competing tabs and devices.
+  if (popups.length && event.status !== 'Archived')
+    act({buttons: []}, 'claimPopups', 'Show reminders',
+      [F('ids', 'Reminders', { multi: popups.map(x => x.id) })], ({ids}) => {
+        const receipts = new Set([...shown, ...ids])
+        const update = {popupIds: [...receipts].filter(id => pendingIds.has(id))}
+        if (ids.includes('report:' + today))
+          update.reportPopup = {...mine.reportPopup, [role]: today}
+        edit(mine, update)
+      })
   const priority = sec
     ? [
         'Members',
@@ -2318,6 +2351,7 @@ export function workspace(rows, user, scope = {}, now = Date.now(), staging = fa
     registrationOpen: windowOpen,
     view: {
       progress,
+      popups: event.status === 'Archived' ? [] : popups,
       onboarding: onboarding.buttons[0],
       id: user,
       me: me.name,

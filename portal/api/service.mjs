@@ -178,8 +178,8 @@ export async function handle(
     if (action === 'register') need(portal.registrationOpen, 'Public registration is closed.')
     if (process.env.IRIS_WORKER_STAGE === '1') {
       if (action.startsWith('manual:')) need(action === 'manual:Paid', 'Unavailable during staging.')
-      if (meta) need(['teamAdd','caAdd','pageCopy','campaignQR','campaignPoster','paymentSetup','design','publishAsset','profile','paper','fix','register','manual:Paid','reserve'].includes(action)
-        || /^(teamEdit|caEdit|fixManual|payment):/.test(action) || (portal.view.tech && /^record(:|$)/.test(action)), 'This file type is unavailable during staging.')
+      if (meta) need(['promo','teamAdd','caAdd','pageCopy','campaignQR','campaignPoster','paymentSetup','design','publishAsset','profile','paper','fix','register','manual:Paid','reserve'].includes(action)
+        || /^(art|teamEdit|caEdit|fixManual|payment):/.test(action) || (portal.view.tech && /^record(:|$)/.test(action)), 'This file type is unavailable during staging.')
     }
     const expected = Number(data.get('rev'))
     const fresh = store.register && data.get('key') === 'register' &&

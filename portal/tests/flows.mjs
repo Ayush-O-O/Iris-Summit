@@ -536,3 +536,56 @@ test('Website team orders complete sections and members without changing visibil
   assert.equal(profiles().at(-1).sectionRank,0)
   assert.deepEqual(directory().members.ca.map(i=>profiles()[i].name),['Zed','Amy'])
 })
+
+test('report popups are once per role and IST date, from 18:00 until midnight', () => {
+  const {rows, create, event} = setup()
+  const user = create([LOG, CA])
+  const at = (time, role = LOG) => workspace(rows, user, {role}, Date.parse(time + '+05:30'))
+  assert.deepEqual(at('2027-01-02T17:59:59').view.popups, [])
+  const evening = at('2027-01-02T18:00:00')
+  assert.equal(evening.view.popups[0].page, 'Daily reports')
+  const claim = {ids: evening.view.popups.map(x => x.id)}
+  evening.apply('claimPopups', claim)
+  assert.deepEqual(at('2027-01-02T23:59:59').view.popups, [])
+  assert.throws(() => at('2027-01-02T20:00').apply('claimPopups', claim))
+  assert.equal(at('2027-01-02T23:59:59', CA).view.popups.length, 1)
+  assert.deepEqual(at('2027-01-03T00:00').view.popups, [])
+  assert.equal(at('2027-01-03T18:00').view.popups.length, 1)
+  at('2027-01-03T18:01').apply('report', {done:'Done',plan:'Next'})
+  assert.deepEqual(at('2027-01-03T20:00').view.popups, [])
+  event.status = 'Archived'
+  assert.deepEqual(at('2027-01-04T19:00').view.popups, [])
+})
+
+test('meeting popups follow participants across roles and ignore past or recorded meetings', () => {
+  const {rows, founder, create} = setup()
+  const member = create([CA, LOG]), other = create([CA])
+  const at = (id,role) => workspace(rows,id,{role},Date.parse('2027-01-02T10:00+05:30'))
+  const publish = day => at(founder).apply('meeting',{title:'Briefing',day,ids:[member]})[0]
+  publish('2027-01-01')
+  publish('2027-01-02').present = []
+  publish('2027-01-03')
+  assert.deepEqual(at(other).view.popups, [])
+  const first = at(member)
+  assert.equal(first.view.popups.length,1)
+  first.apply('claimPopups',{ids:first.view.popups.map(x=>x.id)})
+  assert.deepEqual(at(member,LOG).view.popups, [])
+  publish('2027-01-04')
+  assert.equal(at(member).view.popups.length,1)
+})
+
+test('delegate receipts are individual and leave unread notices in the inbox', () => {
+  const {as, founder, create} = setup()
+  const a = create([DEL]), b = create([DEL])
+  for (const to of ['All',DEL,a,LOG])
+    as(founder).apply('announce',{title:'Update',details:'Please review',to})
+  const first = as(a)
+  assert.equal(first.view.popups.length,3)
+  assert.throws(()=>as(a).apply('claimPopups',{ids:['notice:invalid']}))
+  first.apply('claimPopups',{ids:first.view.popups.map(x=>x.id)})
+  assert.equal(as(a).view.popups.length,0)
+  assert.equal(as(a).view.unread,3)
+  assert.equal(as(b).view.popups.length,2)
+  as(founder).apply('announce',{title:'Another update',details:'New',to:a})
+  assert.equal(as(a).view.popups.length,1)
+})
