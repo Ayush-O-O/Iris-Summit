@@ -8,10 +8,10 @@ export async function roster(req,env) {
   const people=await storage(env).website('team')
   if(people===null)return env.ASSETS.fetch(req)
   if(!Array.isArray(people))throw Error('Directory unavailable')
-  const visible=people.filter(m=>!m.hidden).map(({name,role,image,group,trimBlack,bio,socials})=>
-    ({name,role,image,group,trimBlack,...(group==='ca'?{}:{bio,socials})}))
+  const visible=people.filter(m=>!m.hidden).map(({name,role,image,group,sectionRank,trimBlack,bio,socials})=>
+    ({name,role,image,group,sectionRank,trimBlack,...(group==='ca'?{}:{bio,socials})}))
   return new Response(req.method==='HEAD'?null:'window.IRIS_TEAM = '+JSON.stringify(visible).replaceAll('<','\\u003c')+';',{
-    headers:{'Content-Type':'application/javascript; charset=utf-8'}
+    headers:{'Content-Type':'application/javascript; charset=utf-8','Cache-Control':'no-store'}
   })
 }
 

@@ -510,3 +510,29 @@ test('public preview, published copy and CA upload are separate from registratio
     name:'Sample',role:'Campus Ambassador',group:'ca',image:'/media/'+file.key+'.webp',hidden:false
   })
 })
+
+test('Website team orders complete sections and members without changing visibility or access',()=>{
+  const {rows,create,as}=setup()
+  const editor=create(['President'])
+  const seed=['Alpha','Beta','Zed','Amy','Advisor'].map((name,i)=>({
+    name,group:['secretariat','secretariat','ca','ca','advisory'][i],
+    role:'Member',hidden:i===1,image:'/media/'+i+'.webp'
+  }))
+  const view=()=>workspace(rows,editor,{role:'President'},Date.now(),true,seed)
+  const directory=()=>view().view.pages['Website team'].buttons.find(b=>b.key==='teamOrder').directory
+  assert.deepEqual(directory().members.ca,[3,2])
+  const sections=['usg','advisory','secretariat']
+  const members={usg:[],advisory:[4],secretariat:[1,0],ca:[2,3]}
+  const save=(m,s=sections)=>view().apply('teamOrder',{order:JSON.stringify({sections:s,members:m})})
+  assert.throws(()=>as(create([CA]),CA).apply('teamOrder',{}),/unavailable/)
+  assert.throws(()=>save(members,['usg','usg','secretariat']))
+  for(const ca of [[2,2],[2],[2,0],[2,8],['2',3]]) assert.throws(()=>save({...members,ca}))
+  assert.deepEqual(save(members).map(x=>x.kind),['TeamDirectory','Audit'])
+  assert.deepEqual(directory().sections,sections)
+  const profiles=()=>rows.find(x=>x.kind==='TeamDirectory').profiles
+  assert.deepEqual(profiles().map(({sectionRank,...m})=>m),[4,1,0,2,3].map(i=>seed[i]))
+  assert.deepEqual(profiles().map(m=>m.sectionRank),[1,2,2,3,3])
+  view().apply('teamAdd',{name:'New',role:'Test',group:'usg',trim:'Keep',visibility:'Published'})
+  assert.equal(profiles().at(-1).sectionRank,0)
+  assert.deepEqual(directory().members.ca.map(i=>profiles()[i].name),['Zed','Amy'])
+})

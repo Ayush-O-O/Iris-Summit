@@ -2,7 +2,7 @@ import {useState,useEffect} from 'react'
 import {Portrait} from './Directory'
 
 const roster=(typeof window==='undefined'?[]:window.IRIS_TEAM||[]).filter(m=>m.group==='ca'&&m.name?.trim())
- .sort((a,b)=>a.name!.localeCompare(b.name!,'en',{sensitivity:'base',numeric:true}))
+if(!roster.some(m=>m.sectionRank!=null)) roster.sort((a,b)=>a.name!.localeCompare(b.name!,'en',{sensitivity:'base',numeric:true}))
 const size=12
 export function Ambassadors(){
  const [ready,setReady]=useState(false)

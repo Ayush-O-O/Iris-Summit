@@ -9,9 +9,11 @@ const groups = [
   {id:'advisory',title:'Advisory Board',label:'Advisory Board'},
   {id:'usg',title:'Under-Secretaries-General',label:'USGs'}
 ]
-type Member = {group:string;role:string;name?:string;image?:string;focus?:string;bio?:string;socials?:Links;trimBlack?:boolean}
+type Member = {group:string;sectionRank?:number;role:string;name?:string;image?:string;focus?:string;bio?:string;socials?:Links;trimBlack?:boolean}
 declare global {interface Window {IRIS_TEAM?:Member[]}}
 const roster=typeof window!=='undefined'&&Array.isArray(window.IRIS_TEAM)?window.IRIS_TEAM.filter(m=>m?.role?.trim()):[]
+const rank=(id:string)=>roster.find(m=>m.group===id)?.sectionRank ?? 3
+groups.sort((a,b)=>rank(a.id)-rank(b.id))
 const displayName=(m:Member)=>m.name?.trim()||'To be announced'
 
 export function Portrait({member,full=false,preview}:{member:Member;full?:boolean;preview?:string}){

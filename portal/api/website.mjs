@@ -25,7 +25,37 @@ export function website({role,e,items,add,edit,page,row,act,F,O,file,seed}) {
   const directory = items('TeamDirectory')[0]
   const profiles = directory?.profiles ?? seed
   if(profiles) {
-    const save = list => directory ? edit(directory,{profiles:list}) : add('TeamDirectory',{profiles:list})
+    const sections = directory?.sections ?? groups.slice(0,3).map(([id])=>id)
+    function save(list, order=directory?.sections) {
+      const data = order ? {sections:order, profiles:list.map(m=>({
+        ...m, sectionRank:m.group==='ca'?order.length:order.indexOf(m.group)
+      }))} : {profiles:list}
+      if(directory) edit(directory,data)
+      else add('TeamDirectory',data)
+    }
+    // Profile indices refer to the revision shown when the editor opened.
+    const indices = profiles.map((_,i)=>i)
+    const members = Object.fromEntries(groups.map(([id])=>[id,indices.filter(i=>profiles[i].group===id)]))
+    if(!directory?.sections) members.ca.sort((a,b)=>
+      profiles[a].name.localeCompare(profiles[b].name,'en',{sensitivity:'base',numeric:true}))
+    act(p,'teamOrder','Reorder team',[F('order','Display order','textarea')],v=>{
+      let draft
+      try { draft=JSON.parse(v.order) } catch {}
+      const permutation = (values,expected) => Array.isArray(values) &&
+        values.length===expected.length && new Set(values).size===values.length &&
+        values.every(value=>expected.includes(value))
+      check(permutation(draft?.sections,sections),'Choose each team section once.')
+      const list=[]
+      for(const id of [...draft.sections,'ca']){
+        const positions=draft.members?.[id]
+        check(permutation(positions,members[id]),'Keep each profile in its section exactly once.')
+        list.push(...positions.map(i=>profiles[i]))
+      }
+      check(list.length===profiles.length,'Review profiles with an unknown section.')
+      save(list,draft.sections)
+    })
+    const reorder=p.buttons.find(b=>b.key==='teamOrder')
+    if(reorder) reorder.directory={groups,sections,members}
     function form(target,m={},i=-1) {
       act(target,i<0?'teamAdd':'teamEdit:'+i,i<0?'Add profile':'Edit profile',[
         F('name','Full name','text',m.name), F('group','Section',groups,m.group||'secretariat'),

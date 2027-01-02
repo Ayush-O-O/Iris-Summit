@@ -1,3 +1,4 @@
+import TeamOrder from './TeamOrder.jsx'
 import RegistrationBuilder from './RegistrationBuilder.jsx'
 import { watchEvent } from './live.mjs'
 import { DocumentView, Designer } from './Documents'
@@ -580,7 +581,7 @@ function App() {
   const fileUrl = (f) => '/api/file?' + scope() + '&key=' + f.key
   function action(spec) {
     warn('')
-    open({...spec,revision:v.revision})
+    open({...spec,revision:v.revision,profiles:spec.directory ? current.rows : undefined})
   }
   const buttons = (list) =>
     list?.map((a, i) => (
@@ -617,7 +618,7 @@ function App() {
       if (['paymentSetup','campaignQR'].includes(modal.key)) await checkQR(data.get('file'), values.upi)
       body.set('key', modal.key)
       body.set('values', JSON.stringify(values))
-      body.set('rev', modal.builder ? modal.revision : v.revision)
+      body.set('rev', modal.builder || modal.directory || /^(teamEdit|caEdit|clearPhoto|toggleProfile):/.test(modal.key) ? modal.revision : v.revision)
       const result = await api('/api/portal?' + scope(), body)
       open(null)
       msg(result.message || 'Saved')
@@ -1138,7 +1139,7 @@ function App() {
               {modal.key === 'enableUPI' && <p>Verify the payee in your UPI app first. Approval allows payments when paid registration is open.</p>}
               {modal.key === 'publishAsset' && <p>Use approved public material only. Never upload receipts, position papers or personal documents here.</p>}
               {modal.key === 'invite' && <p>New invitees will receive their assigned positions and a link to the portal by email.</p>}
-              {modal.builder ? <RegistrationBuilder builder={modal.builder} Field={Field}/> : modal.key === 'design' ? (
+              {modal.directory ? <TeamOrder directory={modal.directory} profiles={modal.profiles}/> : modal.builder ? <RegistrationBuilder builder={modal.builder} Field={Field}/> : modal.key === 'design' ? (
                 <Designer designs={pages.Documents.designs} edition={event.name} fileUrl={fileUrl}/>
               ) : modal.fields.map((f) => (
                 f.key==='file' && /^(team|ca)(Add|Edit)/.test(modal.key)
@@ -1147,7 +1148,7 @@ function App() {
               ))}
               {error && <p role="alert">{error}</p>}
               {!modal.builder?.locked && <button className={modal.danger ? 'primary danger' : 'primary'} disabled={busy}>
-                {busy ? 'Saving…' : modal.builder ? 'Save form' : modal.key === 'paymentSetup' ? 'Save payment draft' : modal.key === 'design' ? 'Save template' : modal.title}
+                {busy ? 'Saving…' : modal.directory ? 'Save order' : modal.builder ? 'Save form' : modal.key === 'paymentSetup' ? 'Save payment draft' : modal.key === 'design' ? 'Save template' : modal.title}
               </button>}
             </form>
           )}
