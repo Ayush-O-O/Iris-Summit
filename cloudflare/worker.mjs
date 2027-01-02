@@ -1,3 +1,4 @@
+import {cleanup} from './cleanup.mjs'
 import {titles} from '../portal/api/designs.mjs'
 import {storage} from '../portal/production/storage.mjs'
 import {keyPath,keyResponse,afterPage} from './indexnow.mjs'
@@ -43,6 +44,7 @@ async function route(req,env,ctx){
   }
   const origin=requestOrigin(req.url,env)
   if(origin!==env.APP_ORIGIN)env={...env,APP_ORIGIN:origin}
+  if(/^\/media\/[a-f0-9-]{36}\.(png|webp|jpe?g)$/.test(path) && !await storage(env).lifecycle("visible",path.slice(7)))return new Response(null,{status:404,headers:{"Cache-Control":"no-store"}})
   if(path.startsWith('/media/'))return media(req,env,ctx)
   const get=req.method==='GET'
   if(path==='/team/roster.js' && (get||req.method==='HEAD'))return roster(req,env)
@@ -95,6 +97,7 @@ async function route(req,env,ctx){
   return env.ASSETS.fetch(new Request(url,{method:req.method}))
 }
 export default {
+ async scheduled(controller,env){await cleanup(env)},
  async fetch(req,env,ctx){
    let res
    try {res=await route(req,env,ctx)}

@@ -195,6 +195,8 @@ export async function handle(
       meta,
     )
     const asset = changes.find(r => r.kind === 'PublicAsset')
+    if(meta?.type.startsWith("image/") && /^(profile$|promo$|art:|teamAdd$|caAdd$|teamEdit:|caEdit:|pageCopy$|campaignPoster$)/.test(action) && (asset || changes.some(r=>r.file?.key===meta.key)))
+      await store.lifecycle?.("track",asset?.objectKey || meta.key)
     if (asset) await store.putMedia(asset.objectKey, file)
     const write = meta && changes.some((r) => r.file?.key === meta.key)
     if (write) await store.put(meta.key, file)

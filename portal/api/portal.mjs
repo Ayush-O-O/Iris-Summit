@@ -431,7 +431,12 @@ export function workspace(rows, user, scope = {}, now = Date.now(), staging = fa
     })
     for(const a of items('PublicAsset').reverse()) {
       const r = row(assets,a.title,date(a.at),'Public asset')
-      r.mediaPath = '/media/' + a.objectKey
+      if(a.status!=='Revoked')r.mediaPath = '/media/' + a.objectKey
+      if(/^[a-f0-9-]{36}\.(png|jpe?g|webp)$/.test(a.objectKey)){
+        if(a.status!=='Revoked')act(r,'revokeImage:'+a.id,'Revoke unused image',[],()=>edit(a,{status:'Revoked'}),true)
+        else r.status='Revoked'
+        act(r,'recoverImage:'+a.id,'Restore within 7 days',[],()=>edit(a,{status:'Active',restoreAt:now}),true)
+      }
     }
   }
   if (sec) {

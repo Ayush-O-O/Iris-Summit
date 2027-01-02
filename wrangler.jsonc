@@ -5,6 +5,7 @@
   "compatibility_date":"2026-06-01",
   "compatibility_flags":["nodejs_compat"],
   "workers_dev":true,
+  "triggers":{"crons":["17 * * * *"]},
   "routes":[
     {"pattern":"irissummit.online","custom_domain":true},
     {"pattern":"www.irissummit.online","custom_domain":true}

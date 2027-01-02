@@ -30,12 +30,12 @@ function contentType(key) {
   const match = /^(?:[\w-]+\/)*[\w-]+(?:\.[\w-]+)*\.(pdf|jpe?g|png|webp)$/i.exec(key)
   return key.length<=300 && match && types[match[1].toLowerCase()]
 }
-async function object(env,key,method,body,send,probe=false) {
+async function object(env,key,method,body,send,probe=false,version='') {
   const {region,bucket,accessKeyId,secretAccessKey}=settings(env)
   const type=contentType(key)
   need(type,'Invalid media path.',400)
   const client=new AwsClient({accessKeyId,secretAccessKey,region,service:'s3',retries:0})
-  const req=await client.sign('https://s3.'+region+'.backblazeb2.com/'+bucket+'/assets/'+key,{
+  const req=await client.sign('https://s3.'+region+'.backblazeb2.com/'+bucket+'/assets/'+key+(version?'?versionId='+encodeURIComponent(version):''),{
     method,body,redirect:'manual',signal:AbortSignal.timeout(20000),
     headers:method==='PUT'?{'Content-Type':type}:probe?{Range:'bytes=0-0'}:{},
   })
@@ -86,4 +86,13 @@ export async function media(req,env,ctx,cache=globalThis.caches?.default,send=fe
     ctx.waitUntil(cache.put(cacheKey,result.clone()).catch(()=>{}))
   }
   return result
+}
+
+export async function removeMedia(env,key,send=fetch){
+ const head=await object(env,key,'HEAD',undefined,send)
+ if(head.status===404)return
+ const version=head.headers.get('x-amz-version-id')
+ need(head.ok && version && version!=='null','Cannot confirm B2 image version.',503)
+ const res=await object(env,key,'DELETE',undefined,send,false,version)
+ need(res.ok,'B2 removal failed.',503)
 }

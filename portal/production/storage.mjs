@@ -19,6 +19,7 @@ export function storage(env, bucket) {
       subject_id: identity.subject, requested_event:event,
     }),
     programme: () => rpc('programme'),
+    lifecycle: (op,k=null) => rpc('media_lifecycle',{op,k}),
     verify: (category,reference) => rpc('verify',{category,reference}),
     website: section => rpc('website', {section}),
     revision: () => rpc('revision'),
