@@ -443,3 +443,19 @@ test('forms are scoped, locked during publication and preserve historical labels
   assert.equal(next.registrationForm.length,6)
   assert.equal(admin().view.pages.Registrations.rows[0].details['1. Council'],'A')
 })
+
+test('long committee agendas survive editing and delegate selection without truncation',()=>{
+  const {as,founder,create,event}=setup()
+  const guest=create()
+  const save=options=>as(founder).apply('registrationForm',{questions:JSON.stringify(
+    ['select','radio','multi'].map(type=>({label:'Committee',type,options,required:true})))})
+  const agenda='A'.repeat(1000)
+  assert.throws(()=>save(['Other',agenda+'x']),/Question 1, option 2 has 1001/)
+  save([agenda,'Other'])
+  event.status='Registrations open'
+  event.fee=0
+  as(guest).apply('register',{school:'Example',phone:'123',formVersion:event.formVersion,
+    question0:agenda,question1:agenda,question2:[agenda]})
+  const details=as(founder).view.pages.Registrations.rows[0].details
+  for(const i of [1,2,3]) assert.equal(details[i+'. Committee'],agenda)
+})

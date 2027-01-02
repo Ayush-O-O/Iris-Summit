@@ -3,6 +3,7 @@ export const kinds = {
   text:'Short answer', textarea:'Paragraph', select:'Dropdown',
   radio:'Multiple choice', multi:'Checkboxes', consent:'Consent'
 }
+export const optionLimit = 1000
 export const choices = ['select','radio','multi']
 export function questions(event) {
   return event.registrationForm ?? [
@@ -23,11 +24,20 @@ export function parseQuestions(raw) {
     const item={label,type:q.type,required:q.required}
     if (choices.includes(q.type)) {
       const opts=q.options
-      if (!Array.isArray(opts) || !opts.length || opts.length>60 ||
-          opts.some(o=>typeof o!=='string' || !o.trim() || o.length>120) ||
-          new Set(opts.map(o=>o.trim().toLowerCase())).size!==opts.length)
-        invalid('Question '+(i+1)+' needs 1–60 distinct options, up to 120 characters each.')
-      item.options=opts.map(o=>o.trim())
+      const prefix='Question '+(i+1)
+      if (!Array.isArray(opts) || !opts.length || opts.length>60)
+        invalid(prefix+' needs 1–60 options.')
+      const seen=new Map()
+      item.options=opts.map((o,j)=>{
+        const line=prefix+', option '+(j+1)
+        if (typeof o!=='string' || !o.trim()) invalid(line+' is empty.')
+        const value=o.trim(), key=value.toLowerCase()
+        if (value.length>optionLimit)
+          invalid(line+' has '+value.length+' characters. The limit is '+optionLimit+'.')
+        if (seen.has(key)) invalid(line+' repeats option '+seen.get(key)+'. Use distinct options.')
+        seen.set(key,j+1)
+        return value
+      })
     }
     return item
   })

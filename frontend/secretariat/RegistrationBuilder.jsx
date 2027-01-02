@@ -1,5 +1,5 @@
 import React,{useState} from 'react'
-import {kinds,choices,questionFields} from '../../portal/api/registration-form.mjs'
+import {kinds,choices,questionFields,optionLimit} from '../../portal/api/registration-form.mjs'
 
 let nextQuestion = 0
 const draft = items => items.map(q=>({...q,id:++nextQuestion,lines:q.options?.join('\n') || ''}))
@@ -49,7 +49,7 @@ export default function RegistrationBuilder({builder,Field}) {
               {Object.entries(kinds).map(([k,v])=><option key={k} value={k}>{v}</option>)}
             </select>
           </label>
-          {choices.includes(q.type) && <label>Options · one per line
+          {choices.includes(q.type) && <label>Options · one per line · up to {optionLimit} characters each
             <textarea required rows={4} value={q.lines} onChange={e=>update({lines:e.target.value})}/>
           </label>}
           <label className="check"><input type="checkbox" checked={q.required} onChange={e=>update({required:e.target.checked})}/> Required</label>

@@ -273,9 +273,33 @@ async function publicPortrait(file,limit){
   }finally{img.close()}
 }
 
+function LongDropdown({f}) {
+  const [selected,setSelected]=useState(f.value)
+  const index=f.type.indexOf(selected)
+  return <div style={{minWidth:0,overflowWrap:'anywhere',marginBottom:18}}>
+    <label>{f.label}{f.optional?' (optional)':''}
+      <select name={f.key} required={!f.optional} value={selected}
+        onChange={e=>setSelected(e.target.value)} style={{maxWidth:'100%',minWidth:0}}>
+        <option value="">Select…</option>
+        {f.type.map((option,i)=><option key={i} value={option}>
+          {i+1}. {option.length>65?option.slice(0,62)+'…':option}
+        </option>)}
+      </select>
+    </label>
+    {selected && <p aria-live="polite">{index+1}. {selected}</p>}
+    <details>
+      <summary>Read all {f.type.length} options in full</summary>
+      <ol style={{paddingLeft:24}}>{f.type.map((option,i)=>
+        <li key={i} style={{marginBottom:12}}>{option}</li>)}</ol>
+    </details>
+  </div>
+}
+
 function Field({ f }) {
   const { type: t, key: k, label: l, value: v, optional: o } = f,
     common = { required: !o, name: k, defaultValue: v }
+  if (/^question\d+$/.test(k) && Array.isArray(t) && t.some(o=>o.length>65))
+    return <LongDropdown f={f}/>
   if (t==='hidden') return <input type="hidden" name={k} value={v}/>
   if (t.consent) return <label className="check">
     <input type="checkbox" name={k} required={!o} value="Agreed"/>{l}{o?' (optional)':''}
