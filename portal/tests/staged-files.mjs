@@ -28,6 +28,8 @@ function fixture(){
    else reads++
    return new Response(objects.get(path))
  }))
+ const tracked=[]
+ store.lifecycle=async(op,key)=>{assert.equal(op,"track");tracked.push(key)}
  store.load=async()=>({rows:structuredClone(rows),rev:1})
  store.save=async(_,changes)=>{
   for(const row of changes){
@@ -53,13 +55,14 @@ function fixture(){
   await assert.rejects(get(id,key),e=>e.status===403)
   assert.equal(reads,before)
  }
- return {rows,event,objects,upload,get,denied}
+ return {rows,event,objects,upload,get,denied,tracked}
 }
 test('profile images stay private and cannot be replaced with a PDF',async()=>{
- const {upload,get,denied,objects}=fixture()
+ const {tracked,upload,get,denied,objects}=fixture()
  await assert.rejects(upload('owner','profile',{name:'Owner'},pdf),/image/)
  assert.equal(objects.size,0)
  const key=await upload('owner','profile',{name:'Owner'},image)
+ assert.deepEqual(tracked,[key])
  const res=await get('owner',key)
  assert.match(res.headers.get('cache-control'),/private.*no-store/)
  assert.equal(await res.text(),image)
@@ -67,11 +70,12 @@ test('profile images stay private and cannot be replaced with a PDF',async()=>{
  await denied('finance',key)
 })
 test('paper requires approval, active dates and assignment. Revocation stops reads',async()=>{
- const {upload,get,denied,event,rows}=fixture()
+ const {tracked,upload,get,denied,event,rows}=fixture()
  const paper={title:'Report',type:'Position paper'}
  await assert.rejects(upload('other','paper',paper,pdf))
  await assert.rejects(upload('owner','paper',paper,image),/PDF/)
  const key=await upload('owner','paper',paper,pdf)
+ assert.deepEqual(tracked,[])
  assert.equal(await (await get('chair',key)).text(),pdf)
  await denied('other',key)
  await denied('unassigned',key)
@@ -81,10 +85,11 @@ test('paper requires approval, active dates and assignment. Revocation stops rea
  await assert.rejects(upload('owner','paper',paper,pdf))
 })
 test('payment correction after closing, owner and Finance only, new registration stays closed',async()=>{
- const {upload,get,denied,event,rows}=fixture()
+ const {tracked,upload,get,denied,event,rows}=fixture()
  rows.find(r=>r.id==='r').status='Correction'
  const payment={amount:'100',tx:'ref123'}
  const key=await upload('owner','fix',payment,image)
+ assert.deepEqual(tracked,[])
  for(const id of ['owner','finance'])assert.equal(await (await get(id,key)).text(),image)
  for(const id of ['desk','other','chair'])await denied(id,key)
  event.status='Registrations open'
