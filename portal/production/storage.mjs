@@ -18,6 +18,8 @@ export function storage(env, bucket) {
     telemetry: (identity,event) => rpc('telemetry', {
       subject_id: identity.subject, requested_event:event,
     }),
+    programme: () => rpc('programme'),
+    importPortraits: paths => rpc('import_portraits',{paths}),
     website: section => rpc('website', {section}),
     revision: () => rpc('revision'),
     load: (identity, event) => rpc('scope', {

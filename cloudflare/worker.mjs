@@ -1,3 +1,4 @@
+import {storage} from '../portal/production/storage.mjs'
 import {keyPath,keyResponse,afterPage} from './indexnow.mjs'
 import {roster,contributions} from './website.mjs'
 import {requestOrigin} from '../lib/request-origin.mjs'
@@ -42,7 +43,7 @@ async function route(req,env,ctx){
   if(origin!==env.APP_ORIGIN)env={...env,APP_ORIGIN:origin}
   if(path.startsWith('/media/'))return media(req,env,ctx)
   const get=req.method==='GET'
-  if(path==='/team/roster.js' && (get||req.method==='HEAD'))return roster(req,env)
+  if(path==='/team/roster.js' && (get||req.method==='HEAD'))return roster(req,env,ctx)
   if((get||req.method==='HEAD') && url.origin===publicOrigin){
     if(path===keyPath)return keyResponse(get)
     if(path==='/sitemap.xml')return new Response(get?sitemap:null,{headers:{'Content-Type':'application/xml; charset=utf-8'}})
@@ -51,6 +52,7 @@ async function route(req,env,ctx){
   if(path.startsWith('/api/')){
     if(!get && req.method!=='POST')return json({error:'Method not allowed'},405)
     if(['/api/contributions','/api/contributions/qr'].includes(path))return contributions(req,env)
+    if(path==='/api/programme' && get)return json(await storage(env).programme())
     if(path==='/api/waitlist')return json({error:'Submissions are currently closed.'},403)
     if(url.origin!==env.APP_ORIGIN)return json({error:'Check APP_ORIGIN in Worker settings.'},403)
     if(path==='/api/seat-counts' && get){
@@ -74,7 +76,8 @@ async function route(req,env,ctx){
     url.pathname='/portal'
     return Response.redirect(url,302)
   }
-  if(links.has(path))url.pathname='/'+links.get(path)+'.html'
+  if(/^\/event-[0-9]{2,}$/.test(path))url.pathname='/event-preview.html'
+  else if(links.has(path))url.pathname='/'+links.get(path)+'.html'
   return env.ASSETS.fetch(new Request(url,{method:req.method}))
 }
 export default {

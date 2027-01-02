@@ -10,7 +10,7 @@ const escape=s=>s.replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<
 const logo=origin+'/iris-emblem.png'
 const image=origin+'/iris-summit.png'
 const org={'@type':'Organization','@id':origin+'/#organization',name:'IRIS Summit',url:origin+'/',logo,
-  email:'contact@irissummit.online',sameAs:['https://www.instagram.com/iris_summit_27/']}
+  email:'contact@irissummit.online',sameAs:['https://www.instagram.com/iris.summit/']}
 const site={'@type':'WebSite','@id':origin+'/#website',name:org.name,url:org.url,
   inLanguage:'en',alternateName:['IRIS MUN',new URL(origin).hostname],publisher:{'@id':org['@id']}}
 const emblem=await sharp('public/assets/logo.webp').extract({left:55,top:200,width:976,height:976})

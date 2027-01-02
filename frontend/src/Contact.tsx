@@ -4,7 +4,7 @@ import {networks} from "./Social"
 
 const roles=["Chief of Delegate Affairs","Delegate Affairs","Founder","President","Advisor"]
 const phones=["7061760200","9334241135","7858886517","7050114104","7739433709"]
-const email="contact@irissummit.online", instagram="iris_summit_27"
+const email="contact@irissummit.online", instagram="iris.summit"
 function Icon({type}:{type:"whatsapp"|"instagram"|"email"}){
  return <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" aria-hidden="true">{type==="email"?<path d="M2 5h20v14H2zM2 5l10 8L22 5"/>:networks[type].icon}</svg>
 }
