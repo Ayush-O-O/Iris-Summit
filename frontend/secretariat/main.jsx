@@ -224,11 +224,14 @@ async function checkQR(file, upi) {
     if (!/^upi:\/\/pay\?/i.test(code || '')) throw Error('Choose a clear, static UPI payment QR image.')
     const params = new URL(code).searchParams
     const ids = params.getAll('pa')
-    if (ids.length !== 1 || ids[0].toLowerCase() !== upi.trim().toLowerCase())
-      throw Error('The QR and UPI ID do not match. Check both before saving.')
+    if (ids.length !== 1 || !/^[a-z0-9._-]{2,128}@[a-z0-9.-]{2,64}$/i.test(ids[0]))
+      throw Error('Choose a QR containing one valid UPI ID.')
     if ([...params.keys()].some(k => ['am','mam','exp','expireafter','url'].includes(k.toLowerCase()) || (k.toLowerCase()==='pa' && k!=='pa')) ||
         params.getAll('cu').some(x=>x!=='INR'))
       throw Error('Choose a static INR QR without a fixed amount or expiry.')
+    if (upi !== undefined && ids[0].toLowerCase() !== upi.trim().toLowerCase())
+      throw Error('The IDs do not match. Confirm the payment destination with Finance before saving.')
+    return ids[0]
   } finally { bitmap.close() }
 }
 
@@ -334,6 +337,46 @@ function DetailRows({field}){
     <button type="button" disabled={rows.length>=24} onClick={()=>change([...rows,['','']])}>+ Add {faq?'question':'field'}</button>
   </fieldset>
 }
+function UpiFields({fields,clear}) {
+  const [entered,setEntered]=useState(fields.find(f=>f.key==='upi')?.value || '')
+  const [qr,setQR]=useState({})
+  const revision=React.useRef(0)
+  const match=qr.id && qr.id.toLowerCase()===entered.trim().toLowerCase()
+  async function changed(e){
+    const input=e.target
+    if(!['upi','file'].includes(input.name))return
+    clear('')
+    setEntered(input.form.elements.namedItem('upi').value)
+    if(input.name!=='file')return
+    const token=++revision.current
+    const file=input.files[0]
+    if(!file)return setQR({})
+    if(file.size>5242880)return setQR({error:'Choose a file up to 5 MB.'})
+    setQR({loading:true})
+    try{
+      const id=await checkQR(file)
+      if(token===revision.current)setQR({id})
+    }catch(error){
+      if(token===revision.current)setQR({error:error instanceof DOMException?'Could not open the image. Try a clear PNG or JPEG.':error.message})
+    }
+  }
+  return <div onChange={changed}>
+    {fields.map(f=><Field key={f.key} f={f}/>)}
+    <div aria-live="polite">
+      {qr.loading && <p>Reading the QR on this device…</p>}
+      {qr.error && <p role="alert">{qr.error}</p>}
+      {qr.id && <div style={{padding:14,border:'1px solid currentColor',borderRadius:10,marginBottom:14,overflowWrap:'anywhere'}}>
+        <strong>{match?'UPI IDs match':entered.trim()?'UPI IDs differ':'Check the QR destination'}</strong>
+        <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(175px,1fr))',gap:12,marginBlock:12}}>
+          <div>Entered ID<br/><bdi>{entered.trim() || 'Not entered'}</bdi></div>
+          <div>ID in the QR<br/><bdi>{qr.id}</bdi></div>
+        </div>
+        {match?'Confirm the recipient in your UPI app before enabling payments.':'Ask Finance to confirm the exact ID. If the entered ID is correct, upload a matching QR. Otherwise, correct the ID above after confirmation.'}
+      </div>}
+    </div>
+  </div>
+}
+
 function Field({ f }) {
   if(['pageFields','directoryFields','sealFields','faq'].includes(f.key))return <DetailRows field={f}/>
   const { type: t, key: k, label: l, value: v, optional: o } = f,
@@ -1258,7 +1301,7 @@ function App() {
               {modal.key === 'enableUPI' && <p>Verify the payee in your UPI app first. Approval allows payments when paid registration is open.</p>}
               {modal.key === 'publishAsset' && <p>Use approved public material only. Never upload receipts, position papers or personal documents here.</p>}
               {modal.key === 'invite' && <p>New invitees will receive their assigned positions and a link to the portal by email.</p>}
-              {modal.directory ? <TeamOrder directory={modal.directory} profiles={modal.profiles}/> : modal.builder ? <RegistrationBuilder builder={modal.builder} Field={Field}/> : modal.key === 'design' ? (
+              {['paymentSetup','campaignQR'].includes(modal.key) ? <UpiFields key={modal.key} fields={modal.fields} clear={warn}/> : modal.directory ? <TeamOrder directory={modal.directory} profiles={modal.profiles}/> : modal.builder ? <RegistrationBuilder builder={modal.builder} Field={Field}/> : modal.key === 'design' ? (
                 <Designer designs={pages.Documents.designs} edition={event.name} fileUrl={fileUrl}/>
               ) : modal.fields.map((f) => (
                 f.key==='file' && /^(team|ca)(Add|Edit)/.test(modal.key)
