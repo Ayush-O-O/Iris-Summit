@@ -75,10 +75,17 @@ function Login({ change = false, done }) {
     [message, msg] = useState(''),
     [visible, show] = useState(false),
     [busy, wait] = useState(false)
+  const [technician, setTechnicianCode] = useState(false)
+  const [attempts, setAttempts] = useState({email:'', count:0})
   async function submit(e) {
     e.preventDefault()
     const f = new FormData(e.currentTarget),
       action = e.nativeEvent.submitter?.value || mode
+    if (action === 'send') {
+      const address = String(f.get('login')).trim().toLowerCase()
+      if (!e.currentTarget.elements.login.reportValidity()) return
+      setAttempts(old => ({email:address, count:old.email === address ? old.count + 1 : 1}))
+    }
     wait(action)
     msg('')
     try {
@@ -126,21 +133,33 @@ function Login({ change = false, done }) {
         </div>
       )}
       <label>Email address
-        <input type="email" name="login" autoComplete="email" required readOnly={!!change} defaultValue={change || ""} />
+        <input type="email" name="login" autoComplete="email" required readOnly={!!change} defaultValue={change || ""}
+          onChange={e => {if (attempts.email !== e.target.value.trim().toLowerCase()) setAttempts({email:'',count:0})}} />
       </label>
       {mode === 'activate' && (
         <>
-          <button
+          {!technician && <button
             className="request"
             value="send"
             disabled={!!busy}
             formNoValidate
           >
             {busy === 'send' ? 'Sending code…' : 'Send or resend code'}
-          </button>
+          </button>}
+          {attempts.count >= 2 && <p role="status" style={{overflowWrap:'anywhere'}}>
+            Still waiting after two tries? <a href="tel:+917739433709">Call +91 77394 33709</a>,{' '}
+            <a href="https://wa.me/917739433709" target="_blank" rel="noopener noreferrer">WhatsApp us</a>{' '}
+            or email <a href="mailto:contact@irissummit.online">contact@irissummit.online</a>.
+            Never share your password or an email code with support.
+          </p>}
+          {!change && <label className="check">
+            <input type="checkbox" name="technician" value="yes" checked={technician}
+              onChange={e => setTechnicianCode(e.target.checked)} />
+            I have a technician code for my first activation
+          </label>}
           <label>
-            Verification code
-            <input required name="code" />
+            {technician ? 'Technician activation code' : 'Verification code'}
+            <input required name="code" autoComplete="one-time-code" inputMode="numeric" />
           </label>
         </>
       )}
@@ -431,6 +450,20 @@ function Modal({ close, children, profile, required }) {
     </dialog>
   )
 }
+function IssuedCode({recipient, code, close}) {
+  useEffect(() => {
+    const timer = setTimeout(close, 60000)
+    return () => clearTimeout(timer)
+  }, [])
+  return <>
+    <h2>First activation</h2>
+    <p>Share privately with the verified recipient at <strong>{recipient}</strong> only.</p>
+    <p style={{fontSize:30,letterSpacing:'0.12em',fontVariantNumeric:'tabular-nums'}}>{code}</p>
+    <p>Ask them to open Activate, select “I have a technician code” and set their own password. Do not request another email code.</p>
+    <p>This display closes in 60 seconds. The code can only be used once.</p>
+    <button className="primary" onClick={close}>Hide code</button>
+  </>
+}
 function App() {
   const [v, set] = useState(null),
     [page, P] = useState('Overview'),
@@ -667,6 +700,11 @@ function App() {
       body.set('values', JSON.stringify(values))
       body.set('rev', modal.builder || modal.directory || /^(teamEdit|caEdit|clearPhoto|toggleProfile):/.test(modal.key) ? modal.revision : v.revision)
       const result = await api('/api/portal?' + scope(), body)
+      if (result.activationCode) {
+        open({activationCode:result.activationCode, recipient:result.recipient})
+        queued.current = true
+        return
+      }
       open(null)
       msg(result.message || 'Saved')
       await load(v.event ? scope() : '')
@@ -1148,7 +1186,9 @@ function App() {
       )}
       {modal && (
         <Modal close={close} profile={modal.profile} required={modal.key==='confirmProfile'}>
-          {modal.profile ? (
+          {modal.activationCode ? (
+            <IssuedCode recipient={modal.recipient} code={modal.activationCode} close={() => open(null)} />
+          ) : modal.profile ? (
             <>
               <h2>{v.me}</h2>
               <p>{event?.name}</p>
@@ -1201,6 +1241,7 @@ function App() {
               <p>
                 {event?.name} · {role}
               </p>
+              {modal.key.startsWith('activation:') && <p>For {modal.recipient} only. This replaces their previous invitation code. Verify their identity before sharing it privately by phone or message.</p>}
               {modal.key==='confirmProfile' && <>
                 <p>Use your full name for your IRIS profile and documents. Your event Secretariat can use this mobile number for event updates.</p>
                 <button type="button" className="outline" disabled={busy} onClick={logout}>Sign out</button>

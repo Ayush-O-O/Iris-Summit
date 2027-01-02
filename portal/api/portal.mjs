@@ -710,7 +710,23 @@ export function workspace(rows, user, scope = {}, now = Date.now(), staging = fa
       }
     }
   }
+  const activationTargets = new Map()
   if (sec || tech || da) {
+    function offerCode(record, target, email, roles) {
+      if (!tech || !email || email === me.email || roles.some(r => secret.includes(r) || r === IT)) return
+      const account = rows.find(x => x.kind === 'User' && x.email === email)
+      if (account && (account.identity || account.status !== 'Active' || target.kind === 'Invitation')) return
+      if (account && rows.some(m => m.kind === 'Member' && m.user === account.id &&
+        m.roles.some(r => secret.includes(r) || r === IT))) return
+      const key = 'activation:' + target.id
+      act(record, key, 'Generate activation code', [
+        F('confirmed', 'I verified the recipient using their known contact details', {consent:true})
+      ], () => {})
+      if (actions.has(key)) {
+        actions.get(key).spec.recipient = email
+        activationTargets.set(key, email)
+      }
+    }
     const p = page(
       'Account support',
       'Invitations attach to a matching verified email at sign-in. Use support for recovery.',
@@ -721,6 +737,7 @@ export function workspace(rows, user, scope = {}, now = Date.now(), staging = fa
       const r = row(p, i.name, i.roles.join(' · '), i.status, {
         Email: i.email,
       })
+      offerCode(r, i, i.email, i.roles)
       if (sec)
         act(
           r,
@@ -733,8 +750,10 @@ export function workspace(rows, user, scope = {}, now = Date.now(), staging = fa
     }
     for (const m of members.filter(
       (m) => !by(m.user).identity && (!da || m.roles.includes(DEL)),
-    ))
-      row(p, label(m.user), by(m.user).email, 'Awaiting activation')
+    )) {
+      const r = row(p, label(m.user), by(m.user).email, 'Awaiting activation')
+      offerCode(r, m, by(m.user).email, m.roles)
+    }
     if (tech && items('Invitation').some((i) => i.status === 'Pending'))
       act(
         p,
@@ -948,7 +967,7 @@ export function workspace(rows, user, scope = {}, now = Date.now(), staging = fa
   )
   if(!reg && ev && (accepting || !windowOpen))
     regPage.payment = accepting ? {accepting, fee:rupee(event.fee), ...paymentInfo()} : {accepting:false}
-  if (windowOpen && !reg && committees.length)
+  if (regPage.title === 'My registration' && windowOpen && !reg && committees.length)
     for (const c of committees)
       row(regPage, c.name, c.agenda, 'Committee preference', {
         Portfolios: c.list,
@@ -2373,6 +2392,7 @@ export function workspace(rows, user, scope = {}, now = Date.now(), staging = fa
       today,
     },
     apply,
+    activationTargets,
     files,
   }
 }

@@ -589,3 +589,18 @@ test('delegate receipts are individual and leave unread notices in the inbox', (
   as(founder).apply('announce',{title:'Another update',details:'New',to:a})
   assert.equal(as(a).view.popups.length,1)
 })
+
+test('registration desks count people instead of committee previews', () => {
+  const {rows, event, founder, create, as} = setup()
+  event.status='Registrations open'
+  const applicant = create(), guest = create(), desk = create([DA]), finance = create([FIN])
+  for (let i=0;i<5;i++) as(desk).apply('committee',{name:'Committee '+i,seats:'30'})
+  as(applicant).apply('register',prefs)
+  for(const id of [desk,finance,founder]) {
+    const list=as(id).view.pages.Registrations.rows
+    assert.equal(list.length,1)
+    assert.equal(list[0].details.Preferences,prefs.preferences)
+  }
+  assert.equal(as(desk).view.pages.Committees.rows.length,5)
+  assert.equal(as(guest).view.pages['My registration'].rows.length,5)
+})

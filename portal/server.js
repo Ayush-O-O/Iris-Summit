@@ -1,3 +1,4 @@
+import { activationIssuer } from './api/activation.mjs'
 import { telemetry } from './production/telemetry.mjs'
 import { live } from './production/live.mjs'
 import { putMedia, mediaIssue } from './production/media.mjs'
@@ -92,6 +93,7 @@ async function serve(req, privateR2, mediaEnv = process.env) {
     store.mediaIssue = () => mediaIssue(mediaEnv)
     store.putMedia = (key,file) => putMedia(mediaEnv,key,file)
     store.mailer = brevo(env, limit)
+    store.issueActivation = activationIssuer(env, limit)
     const run = () => handle(
       req,
       store,

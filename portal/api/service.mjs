@@ -206,6 +206,13 @@ export async function handle(
       if (write || asset) console.warn(JSON.stringify({ event: 'upload_reconcile', key: asset?.objectKey || meta.key }))
       throw err
     }
+    // The action and its audit row have committed. The code never enters a stored view.
+    if (portal.activationTargets.has(action)) {
+      const recipient = portal.activationTargets.get(action)
+      need(store.issueActivation, 'Activation service unavailable.',503)
+      const activationCode = await store.issueActivation(identity.subject, recipient)
+      return json({ok:true, activationCode, recipient})
+    }
     const key = data.get('key')
     const invitation = changes.find(r => r.kind === 'Invitation' && r.status === 'Pending')
     if (invitation && /^(invite$|resend:|delivery:)/.test(key)) {

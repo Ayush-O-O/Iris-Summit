@@ -9,7 +9,7 @@ const login=z.email().max(254).toLowerCase()
 const password=z.string().min(8).max(128)
 const schema=z.discriminatedUnion('mode',[
   z.object({mode:z.literal('send'),login}),
-  z.object({mode:z.literal('activate'),login,password,code:z.string().trim().regex(/^\d{6,10}$/)}),
+  z.object({mode:z.literal('activate'),login,password,technician:z.literal('yes').optional(),code:z.string().trim().regex(/^\d{6,10}$/)}),
   z.object({mode:z.literal('login'),login,password}),
   z.object({mode:z.literal('logout')})
 ])
@@ -43,7 +43,7 @@ export async function POST(req){
         getAll:()=>[...pending.values()],
         set:(name,value,options)=>pending.set(name,{name,value,options})
       })
-      const verified=await temp.verifyOtp({type:'email',email,token:v.code})
+      const verified=await temp.verifyOtp({type:v.technician ? 'invite' : 'email',email,token:v.code})
       check(verified)
       need(verified.data?.user?.email_confirmed_at && verified.data.user.email?.toLowerCase()===email,'Verification failed.',401)
       const update=await temp.updateUser({password:v.password})
