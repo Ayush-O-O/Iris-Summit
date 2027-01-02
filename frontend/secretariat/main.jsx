@@ -1,5 +1,5 @@
 import scan from 'jsqr'
-import {verificationQR} from "./verificationQR"
+import {verificationQR,paymentQR} from "./verificationQR"
 import TeamOrder from './TeamOrder.jsx'
 import RegistrationBuilder from './RegistrationBuilder.jsx'
 import { watchEvent } from './live.mjs'
@@ -338,6 +338,7 @@ function DetailRows({field}){
   </fieldset>
 }
 function UpiFields({fields,clear}) {
+  const [generate,setGenerate]=useState(false)
   const [entered,setEntered]=useState(fields.find(f=>f.key==='upi')?.value || '')
   const [qr,setQR]=useState({})
   const revision=React.useRef(0)
@@ -361,7 +362,18 @@ function UpiFields({fields,clear}) {
     }
   }
   return <div onChange={changed}>
-    {fields.map(f=><Field key={f.key} f={f}/>)}
+    {fields.filter(f=>f.key!=='file').map(f=><Field key={f.key} f={f}/>)}
+    <label className="check">
+      <input type="checkbox" name="generateQR" checked={generate} onChange={e=>{
+        ++revision.current
+        setQR({})
+        clear('')
+        setGenerate(e.target.checked)
+      }}/>
+      Use entered UPI ID and generate a new QR
+    </label>
+    {generate ? <p>A new QR for <strong>{entered.trim() || 'the ID above'}</strong> will replace the current QR when you save. Confirm the ID with Finance first.</p>
+      : <Field f={fields.find(f=>f.key==='file')}/>}
     <div aria-live="polite">
       {qr.loading && <p>Reading the QR on this device…</p>}
       {qr.error && <p role="alert">{qr.error}</p>}
@@ -725,6 +737,10 @@ function App() {
       const data = new FormData(e.currentTarget),
         values = {},
         body = new FormData()
+      const paymentForm=['paymentSetup','campaignQR'].includes(modal.key)
+      if(paymentForm && data.has('generateQR')){
+        data.set('file',await paymentQR(data.get('upi'),data.get('payee')))
+      }
       for (const f of modal.fields) {
         const value = data.get(f.key)
         if (f.key === 'file') {
@@ -739,7 +755,7 @@ function App() {
           }
         } else values[f.key] = f.type.multi ? data.getAll(f.key) : value
       }
-      if (['paymentSetup','campaignQR'].includes(modal.key)) await checkQR(data.get('file'), values.upi)
+      if (paymentForm) await checkQR(data.get('file'), values.upi)
       body.set('key', modal.key)
       body.set('values', JSON.stringify(values))
       body.set('rev', modal.builder || modal.directory || /^(teamEdit|caEdit|clearPhoto|toggleProfile):/.test(modal.key) ? modal.revision : v.revision)
@@ -1297,7 +1313,7 @@ function App() {
               { /^ca(Add|Edit)/.test(modal.key) && <p>Only the approved public portrait, name and Campus Ambassador title appear on the website.</p>}
               {/^team(Add|Edit)/.test(modal.key) && <p>Only use portraits and links approved for public sharing. Uploaded photos are accessible by link even for hidden profiles. Leave both photo fields blank to keep the current portrait.</p>}
               {modal.key === 'event' && <p>Changing the stage, fee or registration window closes registration until the Founder publishes it again.</p>}
-              {modal.key === 'paymentSetup' && <p>Upload a QR without a fixed amount. We check the ID against the image. Saving replaces the current details and pauses payments.</p>}
+              {modal.key === 'paymentSetup' && <p>Generate a QR from the UPI ID or upload a matching static QR. Saving pauses payments and closes paid registration until you approve and publish again.</p>}
               {modal.key === 'enableUPI' && <p>Verify the payee in your UPI app first. Approval allows payments when paid registration is open.</p>}
               {modal.key === 'publishAsset' && <p>Use approved public material only. Never upload receipts, position papers or personal documents here.</p>}
               {modal.key === 'invite' && <p>New invitees will receive their assigned positions and a link to the portal by email.</p>}
