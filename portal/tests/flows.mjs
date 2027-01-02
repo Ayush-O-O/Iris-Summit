@@ -459,3 +459,31 @@ test('long committee agendas survive editing and delegate selection without trun
   const details=as(founder).view.pages.Registrations.rows[0].details
   for(const i of [1,2,3]) assert.equal(details[i+'. Committee'],agenda)
 })
+
+test('one approval notice per recipient and participation only after valid allotment',()=>{
+  const {create,as,rows,event}=setup()
+  event.status='Registrations open'
+  event.fee=0
+  const user=create(), finance=create([FIN]), desk=create([DA])
+  const issue=id=>as(desk).apply('issue:Delegate participation',{user:id})
+  const notices=id=>rows.filter(r=>r.kind==='Notice' && r.to===id && r.title==='Registration approved').length
+  as(user).apply('register',prefs)
+  const reg=rows.find(r=>r.kind==='Registration')
+  as(finance).apply('approve:'+reg.id,{})
+  assert.equal(notices(user),1)
+  assert.throws(()=>issue(user),/valid/)
+  as(desk).apply('committee',{name:'Council',seats:'2'})
+  const c=rows.find(r=>r.kind==='Committee')
+  as(desk).apply('assign:'+reg.id,{committee:c.id,portfolio:'India'})
+  reg.status='Rejected'
+  assert.throws(()=>issue(user),/valid/)
+  reg.status='Approved'
+  issue(user)
+  assert.equal(as(user).view.pages.Documents.rows[0].title,'Delegate participation')
+  assert.throws(()=>issue(user),/Already issued/)
+  as(desk).apply('manual:Complimentary',{...prefs,name:'Guest',email:'guest@example.invalid',reason:'Waiver'})
+  const manual=rows.findLast(r=>r.kind==='Registration')
+  as(finance).apply('approve:'+manual.id,{})
+  assert.equal(notices(manual.user),1)
+  assert.equal(notices(desk),1)
+})

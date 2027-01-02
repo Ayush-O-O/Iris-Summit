@@ -1062,7 +1062,8 @@ export function workspace(rows, user, scope = {}, now = Date.now(), staging = fa
           )
         join(x.user, [DEL])
         notice(DA, 'Ready for allotment · ' + x.name)
-        notice(x.user, 'Registration approved')
+        // review() already notifies the submitter. Manual entries have a different recipient.
+        if (x.user !== x.actor) notice(x.user, 'Registration approved')
         if (x.ref && x.amount) notice(x.ref, 'A paid referral was verified')
       })
       act(r, 'correct:' + x.id, 'Request correction', [desc], (v) => {
@@ -1889,7 +1890,8 @@ export function workspace(rows, user, scope = {}, now = Date.now(), staging = fa
   if (mine) {
     const docs = page(
       'Documents',
-      'Print issued letters and certificates or save them as PDF.',
+      da ? 'Participation certificates require an approved registration and an assigned committee and portfolio.'
+        : 'Print issued letters and certificates or save them as PDF.',
     )
     const designs = items('DocumentDesign').filter(d => d.type !== 'Retired')
     const designFor = type => designs.find(d => d.type === type)
@@ -1931,7 +1933,8 @@ export function workspace(rows, user, scope = {}, now = Date.now(), staging = fa
           : bh
             ? m.roles.includes(EB)
             : da
-              ? m.roles.includes(DEL)
+              ? m.roles.includes(DEL) && approved.some(r =>
+                  r.user === m.user && committee(r.committee) && r.portfolio?.trim())
               : type === 'OC appointment'
                 ? m.roles.some(isOC)
                 : true,

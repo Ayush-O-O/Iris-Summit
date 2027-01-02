@@ -57,7 +57,9 @@ begin
  then return false; end if;
  insert into iris_portal.entries(id,body) select item->>'id',item from jsonb_array_elements(changes) item;
  update iris_portal.version set signup_base=case when signup_tip=rev then signup_base else rev end,
- signup_tip=rev+1,rev=rev+1;
+ signup_tip=rev+1,rev=rev+1
+ where singleton is true and rev=v.rev;
+ if not found then raise exception 'Registration revision missing'; end if;
  return true;
 exception when unique_violation then return false;
 end $$;
