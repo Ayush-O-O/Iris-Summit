@@ -1,3 +1,4 @@
+import {verificationQR} from "./verificationQR"
 import TeamOrder from './TeamOrder.jsx'
 import RegistrationBuilder from './RegistrationBuilder.jsx'
 import { watchEvent } from './live.mjs'
@@ -1231,6 +1232,7 @@ function App() {
                 {modal.doc.details.Office} · {modal.doc.details.Issued}
               </p>
               <small>{modal.doc.status}</small>
+              <img alt="Scan to verify" style={{width:"24mm",height:"24mm",display:"block"}} src={verificationQR(modal.doc.status).toDataURL()}/>
               <button className="primary" onClick={() => window.print()}>
                 Print / Save PDF
               </button>

@@ -1,0 +1,28 @@
+.registry .deskHead{padding-block:clamp(28px,3vw,70px);grid-template-columns:1.8fr 1fr}
+.registry h1{font-size:clamp(46px,6.35vw,142px)}
+.registry .searches{grid-template-columns:repeat(2,minmax(0,1fr));gap:0;padding-block:clamp(28px,3vw,70px)}
+.searches form+form{border-left:1px solid var(--line);padding-left:5vw}
+.searches form:first-child{padding-right:5vw}
+.registry .searches p{min-height:4.6em}
+.searches label,.registry dt{font:12px monospace;text-transform:uppercase;letter-spacing:.08em}
+.searches input{width:100%;display:block;background:none;border:0;border-radius:0;border-bottom:1px solid var(--line);padding:12px 0;margin-bottom:20px;font:18px monospace;color:inherit}
+.searches button{cursor:pointer;color:inherit}
+.searches .outline{background:transparent}
+.searches .outline:hover{background:var(--ink);color:var(--paper)}
+.registryOutput{scroll-margin-top:110px;outline:none}
+.registryOutput:not(:empty){padding:3vw 6vw;font:21px Georgia}
+.registryOutput article{background:#fff6e399;border:1px solid var(--line);align-items:center;padding:4vw;grid-template-columns:1.5fr 1fr}
+.registry dl>div{display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid var(--line);padding:10px 0;font:18px Georgia}
+.registry dd{text-align:right;margin-left:14px}
+.registry .impression{width:100%;max-width:440px;transform:rotate(-9deg);color:#114993;mix-blend-mode:multiply;justify-self:center}
+@media(max-width:760px){
+.registry .deskHead,.registry .searches,.registryOutput article{grid-template-columns:minmax(0,1fr)}
+.registry .deskHead{position:relative}
+.registry .dispatchStamp{position:absolute;right:3%;width:24%;top:4%}
+.registry h1{max-width:9ch}
+.registry .searches form{padding:0;border:0}
+.registry .searches form+form{border-top:1px solid var(--line);margin-top:30px;padding-top:30px}
+.registry .searches p{min-height:0}
+.registry .impression{width:84%;margin:16px auto 26px}
+}
+.registry dt{flex-shrink:0}.registry dd{min-width:0}

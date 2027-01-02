@@ -19,6 +19,7 @@ export function storage(env, bucket) {
       subject_id: identity.subject, requested_event:event,
     }),
     programme: () => rpc('programme'),
+    verify: (category,reference) => rpc('verify',{category,reference}),
     website: section => rpc('website', {section}),
     revision: () => rpc('revision'),
     load: (identity, event) => rpc('scope', {

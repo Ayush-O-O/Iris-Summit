@@ -1,3 +1,4 @@
+import {Verify} from "./Verify"
 import {Contact,DelegatePortal,Footer} from "./Contact"
 import {ProgrammeContext,useProgramme,stage,committeeUrl, eventUrl, register, title, Programme, EventPage, partnerLabel} from "./Events"
 import {Support} from "./Support"
@@ -51,7 +52,7 @@ export function App({path}:{path:string}){
   const {events}=data
   const entry=events.find(e=>eventUrl(e)===route)
   useEffect(()=>{
-    if(!document.querySelector('link[rel="canonical"]'))document.title=route===""||route==="/index"?"IRIS Summit":(route==="/contact"?"Contact":route==="/delegate-portal"?"Delegate Portal":entry?title(entry):route==="/events"?"Events":route==="/fundraiser"?"Fundraiser":route==="/sponsorship"?"Sponsorship":route==="/about"?"Our Story":route==="/campus-ambassador"?"Campus Ambassadors":route==="/teams"?"Secretariat & Teams":route==="/committees"?"Committees & Councils":"IRIS Prism")+" • IRIS Summit"
+    if(!document.querySelector('link[rel="canonical"]'))document.title=route===""||route==="/index"?"IRIS Summit":(route==="/verify"?"Verify Credential":route==="/contact"?"Contact":route==="/delegate-portal"?"Delegate Portal":entry?title(entry):route==="/events"?"Events":route==="/fundraiser"?"Fundraiser":route==="/sponsorship"?"Sponsorship":route==="/about"?"Our Story":route==="/campus-ambassador"?"Campus Ambassadors":route==="/teams"?"Secretariat & Teams":route==="/committees"?"Committees & Councils":"IRIS Prism")+" • IRIS Summit"
     const id=location.hash.slice(1)
     if(id)document.getElementById(id)?.scrollIntoView()
   },[])
@@ -77,6 +78,7 @@ export function App({path}:{path:string}){
         {events.map(e=><a key={e.number} href={eventUrl(e)}>{e.number} / {title(e)}<em>{stage(e)} ↗</em></a>)}
         <a href={current?committeeUrl(current):"/committees"}>Committees &amp; Councils</a>
         <a href="/delegate-portal">Delegate Portal</a>
+        <a href="/verify">Verify Credential</a>
         <a href="/campus-ambassador">Campus Ambassadors</a>
       </div>
     </details>
@@ -98,7 +100,7 @@ export function App({path}:{path:string}){
   </details>
 </header>
 {data.error&&<p role="alert">Live event information is unavailable. Check the portal before registering.</p>}
-{route==="/contact"?<Contact/>:route==="/delegate-portal"?<DelegatePortal/>:route==="/events"?<EventPage/>:eventRoute?entry?(entry.sealed?<EventPage entry={entry}/>:<Prism key={entry.number} event={entry}/>):<main className="seriesIntro"><h1>{data.loaded?'Event unavailable':data.error?'Programme unavailable':'Loading event…'}</h1><a href="/events">All events ↗</a></main>:route==="/sponsorship"||route==="/fundraiser"?<Support sponsor={route==="/sponsorship"}/>:route==="/about"?<About/>:route==="/campus-ambassador"?<Campus/>:route==="/teams"?<Teams/>:route==="/committees"?<Chamber key={current?.number} event={current} events={editions}/>:<Home show={show}/>}
+{route==="/verify"?<Verify/>:route==="/contact"?<Contact/>:route==="/delegate-portal"?<DelegatePortal/>:route==="/events"?<EventPage/>:eventRoute?entry?(entry.sealed?<EventPage entry={entry}/>:<Prism key={entry.number} event={entry}/>):<main className="seriesIntro"><h1>{data.loaded?'Event unavailable':data.error?'Programme unavailable':'Loading event…'}</h1><a href="/events">All events ↗</a></main>:route==="/sponsorship"||route==="/fundraiser"?<Support sponsor={route==="/sponsorship"}/>:route==="/about"?<About/>:route==="/campus-ambassador"?<Campus/>:route==="/teams"?<Teams/>:route==="/committees"?<Chamber key={current?.number} event={current} events={editions}/>:<Home show={show}/>}
 <Footer/>
 <dialog ref={dialog} aria-labelledby="topic"><button id="close" aria-label="Close" onClick={()=>dialog.current?.close()}>×</button>
 <h2 id="topic">{topic}</h2><p>{notices[topic]}</p>

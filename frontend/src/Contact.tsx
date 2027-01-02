@@ -20,13 +20,13 @@ export function Footer(){
  <p>Bridging diplomacy.<br/><i>Shaping constitutional prestige.</i></p>
  <a className="accent" href={register}>IRIS Prism ↗</a></div>
  <div><small>Explore IRIS</small>
- <a href="/">Home</a><a href="/about">Our story</a><a href="/events">All events</a><a href="/committees">Committees &amp; Councils</a><a href="/delegate-portal">Delegate Portal</a></div>
+ <a href="/">Home</a><a href="/about">Our story</a><a href="/events">All events</a><a href="/committees">Committees &amp; Councils</a><a href="/delegate-portal">Delegate Portal</a><a href="/verify">Verify Credential</a></div>
  <div><small>Get involved</small><a href="/teams">Secretariat &amp; Teams</a><a href="/campus-ambassador">Campus Ambassadors</a><a href="/fundraiser">Fundraiser</a><a href="/sponsorship">Sponsorship</a><a href="/contact">Contact us</a></div>
  <div><small>Secretariat desk</small><Channels/><a className="waDesk" href="/contact#helplines"><Icon type="whatsapp"/>WhatsApp helplines ↗</a></div>
  <div className="base"><span>© {new Date().getFullYear()} IRIS Summit. All rights reserved.</span><a href="#top">Back to top ↑</a></div>
  </footer>
 }
-function Stamp(){
+export function Stamp(){
  return <svg viewBox="0 0 390 215" className="dispatchStamp" aria-hidden="true">
  <g transform="rotate(8 266 102)">
  <rect x="190" y="16" width="152" height="180" fill="#fff6dd" stroke="#f9ebd4" strokeWidth="10" strokeDasharray="5 5"/>
@@ -81,5 +81,5 @@ export function Contact(){
 export function DelegatePortal(){
  return <main className="irisDesk"><section className="correspond deskHead"><div><small>IRIS Summit　/　Delegate access</small><h1>Delegate <i>Portal</i></h1>
  <p>Sign in to see your events, registration status, committee and academic resources.</p>
- <div className="actions"><a href="/portal" className="accent">Member sign in ↗</a><a href="/contact" className="outline">Get help ↗</a></div></div><Stamp/></section></main>
+ <div className="actions"><a href="/portal" className="accent">Member sign in ↗</a><a href="/verify" className="outline">Verify Credential ↗</a><a className="outline" href="/contact">Get help ↗</a></div></div><Stamp/></section></main>
 }

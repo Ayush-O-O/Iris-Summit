@@ -1,3 +1,4 @@
+import {verificationQR} from "./verificationQR"
 import { founderPaths } from '../src/founder'
 import { layoutFor, titles } from '../../portal/api/designs.mjs'
 
@@ -83,4 +84,5 @@ export function draw(canvas, data, art, logo) {
     }else text(k==='date'?date:reference,0,0,S,390,ink,'Arial')
     c.restore()
   }
+  if(reference?.startsWith("IRIS-CERT-"))c.drawImage(verificationQR(reference),459,height-90,82,82)
 }

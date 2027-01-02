@@ -1,3 +1,4 @@
+import {titles} from '../portal/api/designs.mjs'
 import {storage} from '../portal/production/storage.mjs'
 import {keyPath,keyResponse,afterPage} from './indexnow.mjs'
 import {roster,contributions} from './website.mjs'
@@ -7,7 +8,7 @@ import {withCookies} from './cookies.mjs'
 import {portal} from '../portal/server.js'
 import {POST as account} from '../app/api/account/route.js'
 import {cachedSeats} from '../lib/seat-cache.ts'
-import {requireRedis} from '../lib/security.ts'
+import {limit,requireRedis} from '../lib/security.ts'
 import {publicCounts} from '../lib/supabase.ts'
 import {json} from '../portal/api/service.mjs'
 import events from '../frontend/events.json'
@@ -21,6 +22,7 @@ const links=new Map(Object.entries(pages).map(([path,[file]])=>[path,file]))
 links.set('/portal','portal/index')
 links.set('/teams','teams')
 links.set('/delegate-portal','delegate-portal')
+links.set('/verify','verify')
 const aliases=new Map([['/index','/'],['/iris-prism','/prism'],['/summit','/prism'],['/event-01','/prism']])
 for(const [path,[file]] of Object.entries(pages)){
   aliases.set('/'+file+'.html',path)
@@ -55,6 +57,18 @@ async function route(req,env,ctx){
     if(path==='/api/programme' && get)return json(await storage(env).programme())
     if(path==='/api/waitlist')return json({error:'Submissions are currently closed.'},403)
     if(url.origin!==env.APP_ORIGIN)return json({error:'Check APP_ORIGIN in Worker settings.'},403)
+    if(path==='/api/verify'){
+      if(get||req.headers.get('origin')!==env.APP_ORIGIN||!req.headers.get('content-type')?.startsWith('application/json'))return json(null,403)
+      if(Number(req.headers.get('content-length')||Infinity)>512)return json(null,413)
+      try {await limit('credential',req.headers.get('cf-connecting-ip')||'shared',15,600)}
+      catch {return json(null,429)}
+      const data=await req.json().catch(()=>null)
+      const code=typeof data?.code==='string'?data.code.trim().toUpperCase():''
+      if(!['document','delegate'].includes(data?.kind)||!/^IRIS-[A-Z0-9_-]{1,75}-[A-F0-9]{12}$/.test(code))return json(null)
+      const record=await storage(env).verify(data.kind,code)
+      if(record?.title)record.title=titles[record.title]||record.title
+      return json(record && {...record,checked:Date.now()})
+    }
     if(path==='/api/seat-counts' && get){
       if(url.search)return json({error:'Query parameters not accepted.'},400)
       let redis=null

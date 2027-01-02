@@ -2079,7 +2079,9 @@ export function workspace(rows, user, scope = {}, now = Date.now(), staging = fa
         if(x.artwork) files.set(x.artwork.key,{...x.artwork, documentArt:true})
         r.design = {edition:x.edition, artwork:x.artwork, layout:x.layout}
       }
-      r.print = true
+      r.print = x.status !== 'Revoked'
+      if(!r.print)r.status='Revoked · '+r.status
+      else if(sec)act(r,'revokeDocument:'+x.id,'Revoke credential',[],()=>edit(x,{status:'Revoked',revokedAt:now}),true)
     }
   }
   if (staffers.length && sec) {

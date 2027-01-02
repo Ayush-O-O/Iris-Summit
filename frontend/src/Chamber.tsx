@@ -35,6 +35,7 @@ export function Chamber({event,events}:{event?:Entry,events:Entry[]}){
  const committees=event?.committees||[]
  const step=234/Math.max(1,committees.length)
  const picker=<div className="rail">
+  <a href="/verify">Verify Credential ↗</a>
   {event&&<a href={eventUrl(event)}>{event.name} ↗</a>}
   <span className="ticks"/>
   <label>Committees &amp; Councils {events.length>1&&<select aria-label="Choose event" value={event?.number||''} onChange={e=>location.href='/committees?event='+e.target.value}>
